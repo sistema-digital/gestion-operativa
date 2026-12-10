@@ -3,9 +3,7 @@ import { storeToRefs } from "pinia";
 import { useEquipoEngraseEdicionStore } from "@/stores/dbequipos/engrase/edicion/equipoEngraseEdicion.store";
 import { equipoEngraseEdicionService } from "@/stores/dbequipos/engrase/edicion/equipoEngraseEdicion.service";
 import { equipoEngraseImagenService } from "@/stores/dbequipos/engrase/edicion/equipoEngraseImagen.service";
-import {
-  crearRutaImagenEquipo,
-} from "@/stores/dbequipos/engrase/edicion/equipoEngraseImagen.types";
+import { crearRutaImagenEquipo } from "@/stores/dbequipos/engrase/edicion/equipoEngraseImagen.types";
 import type {
   ImagenEquipoPreparada,
   ImagenSyncState,
@@ -31,12 +29,15 @@ export function useEquipoImagenManager() {
   const tieneImagen = computed(
     () => imagenPersistidaActual.value?.tieneImagenMain === true,
   );
+  const cambiarEstado = (estado: ImagenSyncState): void =>
+    store.actualizarEstadoSyncImagen(estado);
   const limpiarPreview = (): void => {
     if (preparada.value) URL.revokeObjectURL(preparada.value.previewUrl);
     preparada.value = null;
   };
-  const cambiarEstado = (estado: ImagenSyncState): void =>
-    store.actualizarEstadoSyncImagen(estado);
+  const limpiarErrorDeImagen = (): void => {
+    if (imagenSyncState.value.kind === "error") cambiarEstado({ kind: "idle" });
+  };
   const limpiarUrlRefresh = (): void => {
     if (urlRefreshTimer) clearTimeout(urlRefreshTimer);
     urlRefreshTimer = null;
@@ -53,24 +54,31 @@ export function useEquipoImagenManager() {
     urlActual.value = null;
     urlLoading.value = true;
     try {
-      const signedUrl = await equipoEngraseImagenService.obtenerUrlFirmada(path);
+      const signedUrl =
+        await equipoEngraseImagenService.obtenerUrlFirmada(path);
       if (request !== urlRequest) return;
       urlActual.value = signedUrl;
-      urlRefreshTimer = setTimeout(() => {
-        void cargarUrlFirmada(path);
-      }, 9 * 60 * 1000);
+      urlRefreshTimer = setTimeout(
+        () => {
+          void cargarUrlFirmada(path);
+        },
+        9 * 60 * 1000,
+      );
     } catch (error) {
       if (request !== urlRequest) return;
-      urlError.value = error instanceof Error
-        ? error.message
-        : "No se pudo cargar la imagen del equipo.";
+      urlError.value =
+        error instanceof Error
+          ? error.message
+          : "No se pudo cargar la imagen del equipo.";
     } finally {
       if (request === urlRequest) urlLoading.value = false;
     }
   }
   watch(
     () => imagenPersistidaActual.value?.mainStoragePath ?? null,
-    (path) => { void cargarUrlFirmada(path); },
+    (path) => {
+      void cargarUrlFirmada(path);
+    },
     { immediate: true },
   );
   async function seleccionarArchivo(archivo: File): Promise<void> {
@@ -233,12 +241,14 @@ export function useEquipoImagenManager() {
     imagenSyncState,
     bloqueado,
     seleccionarArchivo,
+    limpiarErrorDeImagen,
     limpiarPreview,
     guardar,
     eliminar,
     reintentarLimpieza,
     moverDespuesDeCambioCodigo,
     reintentarMovimiento,
-    reintentarUrl: () => cargarUrlFirmada(imagenPersistidaActual.value?.mainStoragePath ?? null),
+    reintentarUrl: () =>
+      cargarUrlFirmada(imagenPersistidaActual.value?.mainStoragePath ?? null),
   };
 }
