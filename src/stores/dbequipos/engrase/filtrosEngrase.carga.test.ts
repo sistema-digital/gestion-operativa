@@ -74,6 +74,18 @@ describe("carga segura del listado de equipos", () => {
     expect(obtenerEquipos).not.toHaveBeenCalled();
   });
 
+  it("conserva la búsqueda local hasta que se limpien los filtros", async () => {
+    const store = useFiltrosEngraseStore();
+
+    store.actualizarBusquedaEquipos("EQ-1");
+
+    expect(store.busquedaEquipos).toBe("EQ-1");
+
+    await store.limpiarFiltros();
+
+    expect(store.busquedaEquipos).toBe("");
+  });
+
   it("reutiliza una carga que ya está en curso", async () => {
     const store = useFiltrosEngraseStore();
 

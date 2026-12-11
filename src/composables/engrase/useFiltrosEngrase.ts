@@ -46,6 +46,7 @@ export function useFiltrosEngrase() {
     ...state,
     inicializar: store.inicializar,
     actualizarFiltros,
+    actualizarBusquedaEquipos: store.actualizarBusquedaEquipos,
     buscarCodigo,
     seleccionarCodigo,
     limpiarCodigo: store.limpiarCodigoSeleccionado,

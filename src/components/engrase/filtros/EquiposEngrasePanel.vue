@@ -22,6 +22,7 @@ const props = defineProps<{
   equipos: EquipoItem[];
   selectedEquipoId: number | null;
   filters: FiltrosEngraseQuery;
+  search: string;
   countsByTipo: [string, number][];
   loading: boolean;
   error: string | null;
@@ -33,6 +34,7 @@ const emit = defineEmits<{
   retry: [];
   filterTipo: [number | null];
   filterModelo: [string];
+  updateSearch: [string];
   clearTipoModelo: [];
   crearEquipo: [];
 }>();
@@ -43,11 +45,10 @@ const canEditFiltrosEngrase = computed(
     isFeatureAccessLoaded.value &&
     featureAccessStore.tieneFuncionalidad("editar_filtros_engrase"),
 );
-const search = shallowRef(""),
-  showCounts = shallowRef(false);
+const showCounts = shallowRef(false);
 const imagenEquipoAmpliada = shallowRef<EquipoItem | null>(null);
 const visible = computed(() => {
-  const q = search.value.toLowerCase();
+  const q = props.search.toLowerCase();
   return props.equipos.filter(
     (x) =>
       !q ||
@@ -76,7 +77,7 @@ const hayFiltrosDeChipsActivos = computed(
   () => selectedTipoId.value !== null || Boolean(selectedModelo.value),
 );
 const hayFiltrosLocalesActivos = computed(
-  () => Boolean(search.value) || hayFiltrosDeChipsActivos.value,
+  () => Boolean(props.search) || hayFiltrosDeChipsActivos.value,
 );
 const tipoActivoId = computed(
   () =>
@@ -108,10 +109,13 @@ const etiquetaCantidad = computed(() =>
 watch(
   () => props.resetSignal,
   () => {
-    search.value = "";
     showCounts.value = false;
   },
 );
+function actualizarBusqueda(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement)) return;
+  emit("updateSearch", event.target.value);
+}
 function seleccionarTipo(id: number) {
   emit("filterTipo", id);
 }
@@ -125,7 +129,7 @@ function limpiarFiltros() {
   volverTipos();
 }
 function limpiarBusquedaYFiltros() {
-  search.value = "";
+  emit("updateSearch", "");
   volverTipos();
 }
 function cerrarChips() {
@@ -159,9 +163,10 @@ function abrirImagenEquipo(equipoId: number): void {
     </header>
     <div class="relative shrink-0">
       <input
-        v-model="search"
+        :value="search"
         class="h-8 w-full rounded-md border border-gray-200 px-2 pr-9 text-sm"
         placeholder="Buscar equipo o tipo de equipo…"
+        @input="actualizarBusqueda"
       />
       <button
         type="button"

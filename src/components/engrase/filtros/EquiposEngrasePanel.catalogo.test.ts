@@ -19,6 +19,7 @@ describe("acciones del panel Equipos", () => {
           etapaIds: [],
           codigoExactoSeleccionado: null,
         },
+        search: "",
         countsByTipo: [],
         loading: false,
         error: null,
@@ -49,6 +50,7 @@ describe("acciones del panel Equipos", () => {
           etapaIds: [],
           codigoExactoSeleccionado: null,
         },
+        search: "",
         countsByTipo: [],
         loading: false,
         error: null,
@@ -92,6 +94,7 @@ describe("acciones del panel Equipos", () => {
           etapaIds: [],
           codigoExactoSeleccionado: null,
         },
+        search: "",
         countsByTipo: [],
         loading: false,
         error: null,
@@ -108,6 +111,34 @@ describe("acciones del panel Equipos", () => {
       .trigger("click");
 
     expect(wrapper.find("image-zoom-viewer-stub").exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("emite los cambios de la búsqueda controlada", async () => {
+    const wrapper = mount(EquiposEngrasePanel, {
+      props: {
+        equipos: [],
+        selectedEquipoId: null,
+        filters: {
+          estadoEquipo: "activo",
+          tipoEquipoId: null,
+          tipoFiltroId: null,
+          modelo: "",
+          etapaIds: [],
+          codigoExactoSeleccionado: null,
+        },
+        search: "",
+        countsByTipo: [],
+        loading: false,
+        error: null,
+        resetSignal: 0,
+      },
+      global: { plugins: [createPinia()] },
+    });
+
+    await wrapper.get("input").setValue("422017");
+
+    expect(wrapper.emitted("updateSearch")).toEqual([["422017"]]);
     wrapper.unmount();
   });
 });
