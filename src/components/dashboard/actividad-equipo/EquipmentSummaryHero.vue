@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { Power, PowerOff } from "lucide-vue-next";
+import { computed, shallowRef } from "vue";
+import { Maximize2, Power, PowerOff } from "lucide-vue-next";
+import ImageZoomViewer from "@/components/common/ImageZoomViewer.vue";
 import { formatOperationalNumber } from "@/utils/formatOperationalNumber";
 import type {
   EquipmentContext,
@@ -13,6 +14,8 @@ const props = defineProps<{
   context: EquipmentContext | null;
   summary: EquipmentSummary;
 }>();
+
+const imagenEquipoAmpliada = shallowRef(false);
 
 const clampPercentage = (value: number): number =>
   Math.min(100, Math.max(0, value));
@@ -50,19 +53,34 @@ const engineMetrics = computed(() => [
     >
       <section
         id="equipment-summary-identity"
-        class="grid min-w-0 grid-cols-[76px_minmax(0,1fr)] items-center gap-3 px-1 py-1"
+        class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-1 py-1"
       >
-        <div
+        <button
+          v-if="detail?.imageUrl"
+          type="button"
           id="equipment-summary-image"
-          class="grid h-[58px] w-[76px] place-items-center overflow-hidden rounded-md border border-gray-200 bg-gray-50"
+          class="group relative grid size-20 cursor-pointer place-items-center overflow-hidden rounded-md border border-gray-200 bg-gray-50 outline-none focus-visible:ring-2 focus-visible:ring-main focus-visible:ring-offset-2"
+          :aria-label="`Ampliar imagen del equipo ${formatOperationalNumber(detail.code)}`"
+          @click="imagenEquipoAmpliada = true"
         >
           <img
-            v-if="detail?.imageUrl"
             :src="detail.imageUrl"
             :alt="`Equipo ${formatOperationalNumber(detail.code)}`"
             class="h-full w-full object-contain"
           />
-          <span v-else class="text-[10px] text-gray-500">IMAGEN</span>
+          <span
+            class="pointer-events-none absolute inset-0 grid place-items-center bg-main-dark/0 text-white opacity-0 transition group-hover:bg-main-dark/40 group-hover:opacity-100 group-focus-visible:bg-main-dark/40 group-focus-visible:opacity-100"
+            aria-hidden="true"
+          >
+            <Maximize2 class="size-4" />
+          </span>
+        </button>
+        <div
+          v-else
+          id="equipment-summary-image"
+          class="grid size-20 place-items-center overflow-hidden rounded-md border border-gray-200 bg-gray-50"
+        >
+          <span class="text-[10px] text-gray-500">IMAGEN</span>
         </div>
         <div class="min-w-0">
           <p class="text-base font-extrabold text-main">
@@ -149,4 +167,10 @@ const engineMetrics = computed(() => [
       </section>
     </div>
   </article>
+  <ImageZoomViewer
+    v-if="detail?.imageUrl && imagenEquipoAmpliada"
+    :image-url="detail.imageUrl"
+    :image-alt="`Imagen ampliada del equipo ${formatOperationalNumber(detail.code)}`"
+    @close="imagenEquipoAmpliada = false"
+  />
 </template>
