@@ -4,6 +4,7 @@ import {
   CircleAlert,
   ClipboardCheck,
   Hash,
+  Plus,
   RotateCcw,
   X,
 } from "lucide-vue-next";
@@ -17,6 +18,7 @@ defineProps<{
 const emit = defineEmits<{
   cerrar: [];
   confirmar: [];
+  registrarNuevaJornada: [];
 }>();
 
 function cerrar(): void {
@@ -25,6 +27,10 @@ function cerrar(): void {
 
 function confirmar(): void {
   emit("confirmar");
+}
+
+function registrarNuevaJornada(): void {
+  emit("registrarNuevaJornada");
 }
 
 function manejarTecla(evento: KeyboardEvent): void {
@@ -162,14 +168,30 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <div class="border-t border-[#e5e2dc] bg-[#fcfbf9] px-4 py-3 sm:px-5">
+          <div
+            v-if="resultado.estado === 'exito'"
+            class="flex flex-col gap-2 sm:flex-row"
+          >
+            <button
+              type="button"
+              class="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-lg border border-[#d8d2c8] bg-white px-3 text-xs font-bold text-main-dark transition-colors hover:bg-[#f4f2ed]"
+              @click="confirmar"
+            >
+              Ir al listado
+            </button>
+            <button
+              type="button"
+              class="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-success px-3 text-xs font-bold text-white transition-colors hover:bg-success/90"
+              @click="registrarNuevaJornada"
+            >
+              <Plus class="size-3.5" aria-hidden="true" />
+              Registrar nueva jornada
+            </button>
+          </div>
           <button
+            v-else
             type="button"
-            class="flex h-10 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-xs font-bold text-white transition-colors"
-            :class="
-              resultado.estado === 'exito'
-                ? 'bg-success hover:bg-success/90'
-                : 'bg-danger hover:bg-danger/90'
-            "
+            class="flex h-10 w-full cursor-pointer items-center justify-center rounded-lg bg-danger px-4 text-xs font-bold text-white transition-colors hover:bg-danger/90"
             @click="confirmar"
           >
             Entendido

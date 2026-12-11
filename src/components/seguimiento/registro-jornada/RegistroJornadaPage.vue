@@ -67,14 +67,18 @@ const {
   error: errorCatalogos,
 } = storeToRefs(catalogosStore);
 
-const jornada = reactive<JornadaState>({
-  fecha: null,
-  operadorId: null,
-  equipoNumero: null,
-  area: "Campo",
-  observaciones: "",
-  filas: [],
-});
+function crearJornadaInicial(): JornadaState {
+  return {
+    fecha: null,
+    operadorId: null,
+    equipoNumero: null,
+    area: "Campo",
+    observaciones: "",
+    filas: [],
+  };
+}
+
+const jornada = reactive<JornadaState>(crearJornadaInicial());
 
 const catalogos = computed<CatalogosJornada>(() => ({
   labores: labores.value,
@@ -92,6 +96,7 @@ const {
   validarContinuidad,
   error,
   establecerJornadaPendiente,
+  limpiarJornadaPendiente,
 } = useJornadaAdmin();
 const validacionFilas = computed(() => validarContinuidad(jornada.filas));
 const mostrarErroresFilas = shallowRef(false);
@@ -120,6 +125,27 @@ let solicitudValidacionJornadas = 0;
 
 function actualizarDatosGenerales(datos: JornadaDatosGeneralesModel): void {
   Object.assign(jornada, datos);
+}
+
+function reiniciarFormulario(): void {
+  Object.assign(jornada, crearJornadaInicial());
+  mostrarErroresFilas.value = false;
+  filaImplementoActiva.value = null;
+  numeroImplementoInicial.value = null;
+  implementoPanelOpen.value = false;
+  errorImplemento.value = null;
+  operadorPanelOpen.value = false;
+  nombreOperadorInicial.value = "";
+  apellidoOperadorInicial.value = "";
+  errorOperador.value = null;
+  cargandoBorrador.value = false;
+  errorBorrador.value = null;
+  estadoInicial.value = "";
+  estadoCaptura.value = null;
+  jornadasExistentes.value = [];
+  advertenciaJornadasExistentesAbierta.value = false;
+  solicitudValidacionJornadas += 1;
+  limpiarJornadaPendiente();
 }
 
 async function validarJornadasExistentes(
@@ -460,6 +486,12 @@ function confirmarResultadoRegistro(): void {
   }
 }
 
+function registrarNuevaJornada(): void {
+  cerrarResultadoRegistro();
+  reiniciarFormulario();
+  void router.replace({ name: "RegistroJornadaAdministrativaCrear" });
+}
+
 const canCreate = computed(() =>
   featureAccessStore.tieneFuncionalidad(
     SEGUIMIENTO_FEATURES.createAdministrativeJornadas,
@@ -658,6 +690,7 @@ onMounted(() => {
         :resultado="resultadoRegistro"
         @cerrar="cerrarResultadoRegistro"
         @confirmar="confirmarResultadoRegistro"
+        @registrar-nueva-jornada="registrarNuevaJornada"
       />
 
       <p

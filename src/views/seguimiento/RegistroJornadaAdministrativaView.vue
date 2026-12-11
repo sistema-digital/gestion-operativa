@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from "vue";
 import { CircleAlert, ListFilter, Plus } from "lucide-vue-next";
 import { useRoute, useRouter } from "vue-router";
 import JornadaAdministrativaDetallePanel from "@/components/seguimiento/registro-jornada/JornadaAdministrativaDetallePanel.vue";
@@ -69,6 +69,7 @@ const filtros = shallowRef<JornadaAdministrativaFiltros>({
 });
 const busqueda = shallowRef(obtenerBusquedaDesdeUrl());
 const panelDetalleAbierto = shallowRef(false);
+const controlSinCombinacion = shallowRef(false);
 const jornadaParaEliminar = shallowRef<JornadaAdministrativaListaItem | null>(
   null,
 );
@@ -186,6 +187,25 @@ function irANuevaJornada(): void {
   void router.push({ name: "RegistroJornadaAdministrativaCrear" });
 }
 
+function registrarTeclaPresionada(evento: KeyboardEvent): void {
+  if (evento.key === "Control" && !evento.repeat) {
+    controlSinCombinacion.value = true;
+    return;
+  }
+
+  if (evento.ctrlKey) controlSinCombinacion.value = false;
+}
+
+function manejarAtajoNuevaJornada(evento: KeyboardEvent): void {
+  if (evento.key !== "Control" || !controlSinCombinacion.value) return;
+
+  controlSinCombinacion.value = false;
+  if (panelDetalleAbierto.value || jornadaParaEliminar.value) return;
+
+  evento.preventDefault();
+  irANuevaJornada();
+}
+
 function obtenerQueryDeFiltros(): Record<string, string | undefined> {
   return {
     desde: filtros.value.desde ?? undefined,
@@ -215,7 +235,14 @@ watch(
 );
 
 onMounted(() => {
+  document.addEventListener("keydown", registrarTeclaPresionada, true);
+  document.addEventListener("keyup", manejarAtajoNuevaJornada, true);
   void aplicarFiltros();
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("keydown", registrarTeclaPresionada, true);
+  document.removeEventListener("keyup", manejarAtajoNuevaJornada, true);
 });
 </script>
 
@@ -241,6 +268,8 @@ onMounted(() => {
           <button
             class="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-main bg-main px-3 text-xs font-bold text-white shadow-sm transition hover:bg-main-light sm:px-3.5"
             type="button"
+            title="Presiona Ctrl para registrar una nueva jornada"
+            aria-keyshortcuts="Control"
             @click="irANuevaJornada"
           >
             <Plus class="size-4" aria-hidden="true" /><span
