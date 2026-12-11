@@ -133,6 +133,7 @@ const imagenManager = {
   preparada: shallowRef(null),
   imagenSyncState: editor.imagenSyncState,
   seleccionarArchivo: vi.fn(),
+  limpiarErrorDeImagen: vi.fn(),
   guardar: vi.fn(),
   eliminar: vi.fn(),
   reintentarLimpieza: vi.fn(),

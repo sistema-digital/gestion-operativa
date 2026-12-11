@@ -450,6 +450,7 @@ function agregarFiltroTemporalDesdeOverlay(
           :bloqueado="imagenManager.bloqueado.value"
           @close="imagenOverlay = false"
           @select="imagenManager.seleccionarArchivo"
+          @selection-start="imagenManager.limpiarErrorDeImagen"
           @save="
             imagenManager.guardar(editor.draft.value.equipo.codigo, $event)
           "

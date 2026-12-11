@@ -9,7 +9,7 @@ defineProps<{
   processing: boolean;
   tieneImagen: boolean;
 }>();
-const emit = defineEmits<{ select: [File] }>();
+const emit = defineEmits<{ select: [File]; selectionStart: [] }>();
 const galleryInput = useTemplateRef<HTMLInputElement>("galleryInput");
 const cameraInput = useTemplateRef<HTMLInputElement>("cameraInput");
 const archivoParaRecorte = shallowRef<File | null>(null);
@@ -27,6 +27,7 @@ function seleccionar(event: Event): void {
     errorArchivo.value = "La imagen no puede superar 5 MB.";
     return;
   }
+  emit("selectionStart");
   errorArchivo.value = "";
   archivoParaRecorte.value = archivo;
 }

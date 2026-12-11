@@ -43,6 +43,7 @@ export const useFiltrosEngraseStore = defineStore(
         {},
       ),
       sugerenciasCodigo = ref<FiltroCodigoSugerencia[]>([]),
+      busquedaEquipos = ref(""),
       equipoSeleccionadoId = ref<number | null>(null),
       filtroSeleccionadoId = ref<number | null>(null),
       filtrosAplicados = ref<FiltrosEngraseQuery>(initialFiltrosEngraseQuery()),
@@ -358,8 +359,12 @@ export const useFiltrosEngraseStore = defineStore(
         idsCodigo.value = null;
       await asegurarSeleccion();
     }
+    function actualizarBusquedaEquipos(texto: string): void {
+      busquedaEquipos.value = texto;
+    }
     async function limpiarFiltros() {
       filtrosAplicados.value = initialFiltrosEngraseQuery();
+      busquedaEquipos.value = "";
       idsCodigo.value = null;
       limpiarSugerencias();
       await asegurarSeleccion();
@@ -498,6 +503,7 @@ export const useFiltrosEngraseStore = defineStore(
       equipoSeleccionadoId.value = null;
       filtroSeleccionadoId.value = null;
       filtrosAplicados.value = initialFiltrosEngraseQuery();
+      busquedaEquipos.value = "";
       etapasCargadas = false;
       filtrosCache.clear();
       aceitesCache.clear();
@@ -513,6 +519,7 @@ export const useFiltrosEngraseStore = defineStore(
       datosGeneralesEquipo,
       equivalenciasPorFiltroId,
       sugerenciasCodigo,
+      busquedaEquipos,
       equipoSeleccionadoId,
       filtroSeleccionadoId,
       filtrosAplicados,
@@ -551,6 +558,7 @@ export const useFiltrosEngraseStore = defineStore(
       seleccionarCodigoExacto,
       limpiarCodigoSeleccionado,
       actualizarFiltros,
+      actualizarBusquedaEquipos,
       limpiarFiltros,
       seleccionarEquipo,
       seleccionarFiltro,

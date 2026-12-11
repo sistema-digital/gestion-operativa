@@ -447,6 +447,10 @@ export function useJornadaAdmin() {
     jornadaIdPendiente.value = jornadaId;
   }
 
+  function limpiarJornadaPendiente(): void {
+    jornadaIdPendiente.value = null;
+  }
+
   function validarContinuidad(
     filas: JornadaFilaModel[],
   ): ValidacionContinuidad {
@@ -590,5 +594,6 @@ export function useJornadaAdmin() {
     finalizarDesdeFilas,
     editarJornadaFinalizadaDesdeFilas,
     establecerJornadaPendiente,
+    limpiarJornadaPendiente,
   };
 }

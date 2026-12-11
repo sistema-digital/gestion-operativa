@@ -23,7 +23,9 @@ const equivalenciasSeleccionadas = computed(() =>
 const detalleFiltroAbierto = computed(() =>
   Boolean(f.filtroSeleccionado.value),
 );
-onMounted(() => f.inicializar());
+onMounted(() => {
+  if (f.equipos.value.length === 0) void f.inicializar();
+});
 function selectEquipo(id: number): void {
   f.seleccionarEquipo(id);
   mobileStage.value = "filtros";
@@ -112,6 +114,7 @@ async function clearAllFilters() {
             :equipos="f.equiposVisibles.value"
             :selected-equipo-id="f.equipoSeleccionadoId.value"
             :filters="f.filtrosAplicados.value"
+            :search="f.busquedaEquipos.value"
             :counts-by-tipo="f.conteoPorTipoEquipo.value"
             :loading="f.loadingEquipos.value"
             :error="f.errorEquipos.value"
@@ -121,6 +124,7 @@ async function clearAllFilters() {
             @retry="f.reintentar"
             @filter-tipo="update({ tipoEquipoId: $event, modelo: '' })"
             @filter-modelo="update({ modelo: $event })"
+            @update-search="f.actualizarBusquedaEquipos"
             @clear-tipo-modelo="update({ tipoEquipoId: null, modelo: '' })"
             @crear-equipo="crearEquipo"
           />

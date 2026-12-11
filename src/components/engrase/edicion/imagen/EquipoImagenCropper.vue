@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef } from "vue";
 import { Move, ZoomIn } from "lucide-vue-next";
-import { IMAGEN_EQUIPO_MAX_SIDE } from "@/stores/dbequipos/engrase/edicion/equipoEngraseImagen.types";
+import {
+  IMAGEN_EQUIPO_MAX_SIDE,
+  IMAGEN_EQUIPO_WEBP_QUALITY,
+} from "@/stores/dbequipos/engrase/edicion/equipoEngraseImagen.types";
 
 const props = defineProps<{ file: File }>();
 const emit = defineEmits<{ confirm: [File]; cancel: [] }>();
@@ -116,13 +119,14 @@ async function confirmar(): Promise<void> {
         resultado
           ? resolve(resultado)
           : reject(new Error("No se pudo crear el recorte.")),
-      "image/png",
+      "image/webp",
+      IMAGEN_EQUIPO_WEBP_QUALITY,
     ),
   );
   emit(
     "confirm",
-    new File([blob], "recorte-equipo.png", {
-      type: "image/png",
+    new File([blob], "imagen-equipo.webp", {
+      type: "image/webp",
       lastModified: Date.now(),
     }),
   );
