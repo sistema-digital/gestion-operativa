@@ -6,9 +6,41 @@ Implementar exclusivamente esta entrega de B8, manteniendo fidelidad funcional y
 
 ## Fuentes acotadas
 
-- `ZAFRA_BACKEND.md`: B1.1, B3, B4 CUBRIR_VACANTE, B9.
-- `ZAFRA_UI_INDEX.md`: UBRIR_VACANTE, B9, U2 Z07; HTML `referencias/Personal_Zafra_2027_Supabase_V19.html`: openCover/paintCoverSearch/coverPriority/paintCoverResults (137–165), paintCoverExisting (170), commitMove (110).
-- Repositorio: leer AGENTS y convenciones; inspeccionar solo archivos relevantes al alcance y dependencia inmediata. Localizar por nombre si número de línea cambió.
+### Backend — `ZAFRA_BACKEND.md`
+
+Consultar exclusivamente:
+
+- B1.1 — Identidad e integridad.
+- B3 — Contrato común de escritura.
+- B4 — `rpc_asignar_personal`, modalidad `CUBRIR_VACANTE`.
+- B9 — Permisos y errores de integración.
+
+### Interfaz — `ZAFRA_UI_INDEX.md`
+
+Consultar la fila Z07 de la sección U2 — Localizadores por spec.
+
+### HTML de referencia
+
+Archivo: `referencias/Personal_Zafra_2027_Supabase_V19.html`.
+
+Inspeccionar únicamente las siguientes funciones:
+
+| Función | Líneas | Responsabilidad |
+|---|---|---|
+| `openCover` | 137–165 | Apertura del modal. |
+| `paintCoverSearch` | 137–165 | Interfaz de búsqueda. |
+| `coverPriority` | 137–165 | Priorización de candidatos. |
+| `paintCoverResults` | 137–165 | Resultados de búsqueda. |
+| `paintCoverExisting` | 170 | Confirmación de asignación. |
+| `commitMove` | 110 | Integración del movimiento. |
+
+Consultar únicamente los estilos CSS asociados a estas funciones, identificados en el índice de UI.
+
+### Repositorio
+
+Leer `AGENTS.md` y las convenciones aplicables. Inspeccionar únicamente los archivos relacionados con Z07 y sus dependencias inmediatas.
+
+No leer el HTML completo ni implementar funcionalidades de otros specs.
 
 ## Archivos autorizados (rutas propuestas)
 
