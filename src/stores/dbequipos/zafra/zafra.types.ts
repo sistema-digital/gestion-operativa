@@ -48,6 +48,79 @@ export type ZafraHistorialRespuesta = z.infer<
   typeof zafraHistorialRespuestaSchema
 >;
 
+export type ZafraContextoCompleto = Extract<
+  ZafraContextoRespuesta,
+  { modo: "completo" }
+>;
+export type ZafraPermisos = ZafraContextoRespuesta["permisos"];
+export type ZafraTurnoContexto = ZafraContextoCompleto["turnos"][number];
+
+export interface ZafraFilaProyectada {
+  id: string;
+  plazaId: string | null;
+  personalId: string | null;
+  personaId: string | null;
+  ubicacionId: string | null;
+  equipoId: string | null;
+  nombre: string;
+  numeroEmpleado: string | null;
+  cedula: string | null;
+  telefonos: string[];
+  cargoActual: string;
+  departamentoActual: string;
+  equipoOPuesto: string;
+  turno: 1 | 2 | 3 | null;
+  supervisor: string | null;
+  contrato: "Eventual" | "Permanente" | null;
+  cargoOriginal: string;
+  departamentoOriginal: string | null;
+  esVacante: boolean;
+  sinPlaza: boolean;
+}
+
+export interface ZafraDirectorioExternoItem extends Omit<
+  ZafraFilaProyectada,
+  "plazaId" | "personalId"
+> {
+  plazaId: null;
+  personalId: null;
+  esDirectorioExterno: true;
+}
+
+export interface ZafraReferenciaInvalida {
+  origen: "plaza" | "personal";
+  origenId: string;
+  campo:
+    "cargo_id" | "equipo_id" | "persona_id" | "personal_id" | "ubicacion_id";
+  referenciaId: string;
+}
+
+export interface ZafraEquipoCatalogo {
+  id: string;
+  codigo: string;
+  descripcion: string | null;
+  ubicacionId: string | null;
+  activo: boolean;
+}
+
+export interface ZafraIndicadoresGlobales {
+  personalRegistrado: number;
+  plazasActivas: number;
+  ocupadas: number;
+  vacantes: number;
+  personalSinPlaza: number;
+  sinFrente: number;
+  sinTurno: number;
+}
+
+export interface ZafraFiltroFilas {
+  ubicacionId?: string | null;
+  departamento?: string;
+  turno?: 1 | 2 | 3 | null;
+  incluirVacantes?: boolean;
+  busqueda?: string;
+}
+
 export type ZafraObtenerContextoEntrada = z.input<
   typeof zafraObtenerContextoEntradaSchema
 >;
