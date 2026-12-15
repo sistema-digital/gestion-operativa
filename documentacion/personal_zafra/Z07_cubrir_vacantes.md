@@ -25,14 +25,14 @@ Archivo: `referencias/Personal_Zafra_2027_Supabase_V19.html`.
 
 Inspeccionar únicamente las siguientes funciones:
 
-| Función | Líneas | Responsabilidad |
-|---|---|---|
-| `openCover` | 137–165 | Apertura del modal. |
-| `paintCoverSearch` | 137–165 | Interfaz de búsqueda. |
-| `coverPriority` | 137–165 | Priorización de candidatos. |
-| `paintCoverResults` | 137–165 | Resultados de búsqueda. |
-| `paintCoverExisting` | 170 | Confirmación de asignación. |
-| `commitMove` | 110 | Integración del movimiento. |
+| Función              | Líneas  | Responsabilidad             |
+| -------------------- | ------- | --------------------------- |
+| `openCover`          | 137–165 | Apertura del modal.         |
+| `paintCoverSearch`   | 137–165 | Interfaz de búsqueda.       |
+| `coverPriority`      | 137–165 | Priorización de candidatos. |
+| `paintCoverResults`  | 137–165 | Resultados de búsqueda.     |
+| `paintCoverExisting` | 170     | Confirmación de asignación. |
+| `commitMove`         | 110     | Integración del movimiento. |
 
 Consultar únicamente los estilos CSS asociados a estas funciones, identificados en el índice de UI.
 
@@ -72,5 +72,5 @@ Reportar: criterios uno por uno (PASS/FAIL/NO EJECUTADO con evidencia), archivos
 Generar **un prompt autocontenido listo para copiar/pegar en un chat nuevo**, en bloque de código de texto, adaptando el siguiente modelo a las rutas reales y agregando únicamente los hechos de esta entrega que necesita la siguiente. Si hay un criterio obligatorio pendiente, generar prompt para corregir Z07, no avanzar.
 
 ```text
-Implementa exclusivamente `documentacion/specs/zafra/Z08_registrar_personal.md`. Comprueba Z07 y sus dependencias en el repositorio. Lee AGENTS.md, las secciones del contrato y las anclas del HTML que indica ese spec; no leas el HTML completo. Reutiliza los archivos y pruebas ya implementados; no modifiques el backend ni otros módulos. Conserva la UI de V19. Aplica sus criterios de aceptación y genera el prompt de continuidad al finalizar.
+Implementa exclusivamente `documentacion/personal_zafra/Z08_registrar_personal.md`. Comprueba Z07 y sus dependencias en el repositorio. Lee AGENTS.md, las secciones del contrato y las anclas del HTML que indica ese spec; no leas el HTML completo. Reutiliza los archivos y pruebas ya implementados; no modifiques el backend ni otros módulos. Conserva la UI de V19. Aplica sus criterios de aceptación y genera el prompt de continuidad al finalizar.
 ```

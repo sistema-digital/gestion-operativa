@@ -40,5 +40,5 @@ Reportar: criterios uno por uno (PASS/FAIL/NO EJECUTADO con evidencia), archivos
 Generar **un prompt autocontenido listo para copiar/pegar en un chat nuevo**, en bloque de código de texto, adaptando el siguiente modelo a las rutas reales y agregando únicamente los hechos de esta entrega que necesita la siguiente. Si hay un criterio obligatorio pendiente, generar prompt para corregir Z11, no avanzar.
 
 ```text
-Implementa exclusivamente `documentacion/specs/zafra/Z12_catalogo_equipos.md`. Comprueba Z11 y sus dependencias en el repositorio. Lee AGENTS.md, las secciones del contrato y las anclas del HTML que indica ese spec; no leas el HTML completo. Reutiliza los archivos y pruebas ya implementados; no modifiques el backend ni otros módulos. Conserva la UI de V19. Aplica sus criterios de aceptación y genera el prompt de continuidad al finalizar.
+Implementa exclusivamente `documentacion/personal_zafra/Z12_catalogo_equipos.md`. Comprueba Z11 y sus dependencias en el repositorio. Lee AGENTS.md, las secciones del contrato y las anclas del HTML que indica ese spec; no leas el HTML completo. Reutiliza los archivos y pruebas ya implementados; no modifiques el backend ni otros módulos. Conserva la UI de V19. Aplica sus criterios de aceptación y genera el prompt de continuidad al finalizar.
 ```
