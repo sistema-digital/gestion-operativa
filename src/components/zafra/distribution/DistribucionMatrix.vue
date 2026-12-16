@@ -12,6 +12,7 @@ const props = defineProps<{
   matriz: DistribucionMatriz;
   organizacion: DistribucionOrganizacion;
   puedeGestionarEquipo: boolean;
+  filaDestacadaId: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -65,6 +66,7 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
         :bloques="matriz.bloques"
         :mostrar-ubicaciones="true"
         :puede-gestionar-equipo="puedeGestionarEquipo"
+        :fila-destacada-id="filaDestacadaId"
         :turnos="matriz.turnos"
         @reserve-add-equipment="reservarAgregarEquipo"
       />
@@ -101,6 +103,7 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
         :bloques="[bloque]"
         :mostrar-ubicaciones="false"
         :puede-gestionar-equipo="puedeGestionarEquipo"
+        :fila-destacada-id="filaDestacadaId"
         :turnos="matriz.turnos"
       />
     </section>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 
 import DistribucionFilters from "@/components/zafra/distribution/DistribucionFilters.vue";
 import DistribucionKpis from "@/components/zafra/distribution/DistribucionKpis.vue";
@@ -13,6 +13,10 @@ import {
   type DistribucionOrganizacion,
 } from "@/components/zafra/distribution/distribution.helpers";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
+
+const props = defineProps<{
+  destino: { filaId: string | null; ubicacionId: string | null } | null;
+}>();
 
 const zafraStore = useZafraStore();
 
@@ -51,6 +55,27 @@ watch(
     temporadaInicializada.value = temporadaId;
   },
   { immediate: true },
+);
+
+watch(
+  () => props.destino,
+  async (destino) => {
+    if (!destino) return;
+
+    filtros.value = {
+      ...filtrosDistribucionIniciales,
+      ubicacionIds: [destino.ubicacionId],
+    };
+    multiUbicacion.value = false;
+    await nextTick();
+
+    if (destino.filaId) {
+      document
+        .getElementById(`zafra-fila-${destino.filaId}`)
+        ?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }
+  },
+  { deep: true, immediate: true },
 );
 
 function actualizarFiltros(cambios: Partial<DistribucionFiltros>): void {
@@ -136,6 +161,7 @@ function reservarAgregarEquipo(_ubicacionId: string): void {
       :matriz="matriz"
       :organizacion="organizacion"
       :puede-gestionar-equipo="puedeGestionarEquipo"
+      :fila-destacada-id="destino?.filaId ?? null"
       @reserve-add-equipment="reservarAgregarEquipo"
     />
   </div>

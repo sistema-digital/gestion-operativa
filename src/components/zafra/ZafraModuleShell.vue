@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { CalendarDays, RotateCw, Search } from "lucide-vue-next";
+import { CalendarDays, RotateCw } from "lucide-vue-next";
 import VueMultiselect from "vue-multiselect";
+import ZafraGlobalSearch from "./shared/ZafraGlobalSearch.vue";
 import ZafraNavigation, { type ZafraSection } from "./ZafraNavigation.vue";
-import type { ZafraTemporada } from "@/stores/dbequipos/zafra/zafra.types";
+import type { ResultadoBusquedaGlobal } from "./personal/personal.helpers";
+import type {
+  ZafraEquipoCatalogo,
+  ZafraFilaProyectada,
+  ZafraTemporada,
+  ZafraUbicacion,
+} from "@/stores/dbequipos/zafra/zafra.types";
 
 const props = defineProps<{
   activeSection: ZafraSection;
@@ -16,6 +23,9 @@ const props = defineProps<{
   temporada: ZafraTemporada | null;
   temporadas: readonly ZafraTemporada[];
   revision: number | null;
+  filas: readonly ZafraFilaProyectada[];
+  ubicaciones: readonly ZafraUbicacion[];
+  equiposSinPlaza: readonly ZafraEquipoCatalogo[];
 }>();
 
 const emit = defineEmits<{
@@ -23,6 +33,7 @@ const emit = defineEmits<{
   retryWrite: [];
   selectSection: [section: ZafraSection];
   selectSeason: [seasonId: string];
+  selectSearchResult: [resultado: ResultadoBusquedaGlobal];
 }>();
 
 const selectedSeason = computed<ZafraTemporada | null>({
@@ -147,21 +158,12 @@ const hasError = computed(
         :active-section="activeSection"
         @select-section="emit('selectSection', $event)"
       />
-      <div
-        class="flex h-[35px] w-full items-center gap-2 rounded-[10px] border border-gray-300 bg-white px-2.5 text-xs text-gray-400 min-[951px]:w-[42%] min-[951px]:max-w-[440px]"
-      >
-        <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
-        <input
-          type="search"
-          disabled
-          placeholder="Buscar nombre, equipo, cargo o empleado…"
-          aria-label="Búsqueda global reservada"
-          class="min-w-0 flex-1 bg-transparent outline-none disabled:cursor-not-allowed"
-        />
-        <span class="rounded border border-gray-200 px-1.5 py-0.5 text-[10px]"
-          >/</span
-        >
-      </div>
+      <ZafraGlobalSearch
+        :equipos-sin-plaza="equiposSinPlaza"
+        :filas="filas"
+        :ubicaciones="ubicaciones"
+        @select="emit('selectSearchResult', $event)"
+      />
     </section>
 
     <section

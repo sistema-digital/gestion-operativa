@@ -147,7 +147,7 @@ describe("DistribucionView", () => {
   });
 
   it("muestra Frente 1 por defecto y permite combinar ubicaciones sin consultar datos", async () => {
-    const wrapper = mount(DistribucionView);
+    const wrapper = mount(DistribucionView, { props: { destino: null } });
 
     expect(wrapper.text()).toContain("Ana Ficticia");
     expect(wrapper.text()).not.toContain("Beto Ficticio");
@@ -168,7 +168,7 @@ describe("DistribucionView", () => {
   });
 
   it("oculta equipos sin plazas con filtros restrictivos y cambia el agrupamiento", async () => {
-    const wrapper = mount(DistribucionView);
+    const wrapper = mount(DistribucionView, { props: { destino: null } });
 
     clickByText(wrapper, "Personal");
     await wrapper.vm.$nextTick();
@@ -177,5 +177,17 @@ describe("DistribucionView", () => {
     clickByText(wrapper, "Por departamento");
     await wrapper.vm.$nextTick();
     expect(wrapper.text()).toContain("Operaciones");
+  });
+
+  it("aplica una ubicación compatible y destaca la fila al llegar desde la ficha", async () => {
+    const wrapper = mount(DistribucionView, {
+      props: {
+        destino: { filaId: "ana", ubicacionId: ubicaciones[0].id },
+      },
+    });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("#zafra-fila-ana").classes()).toContain("bg-main/10");
+    expect(wrapper.text()).toContain("Ana Ficticia");
   });
 });

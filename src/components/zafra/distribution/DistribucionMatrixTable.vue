@@ -12,6 +12,7 @@ defineProps<{
   mostrarUbicaciones: boolean;
   puedeGestionarEquipo: boolean;
   turnos: DistribucionMatriz["turnos"];
+  filaDestacadaId: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -166,11 +167,14 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
                     <div
                       v-for="fila in filasDelTurno(cargo.filasPorTurno, turno)"
                       :key="fila.id"
+                      :id="`zafra-fila-${fila.id}`"
                       class="flex min-w-32 items-start gap-1.5 rounded border px-1.5 py-1"
                       :class="
-                        fila.esVacante
-                          ? 'border-amber-200 bg-amber-50 text-amber-900'
-                          : 'border-gray-100 bg-white text-gray-800'
+                        fila.id === filaDestacadaId
+                          ? 'border-main bg-main/10 text-main ring-2 ring-main/20'
+                          : fila.esVacante
+                            ? 'border-amber-200 bg-amber-50 text-amber-900'
+                            : 'border-gray-100 bg-white text-gray-800'
                       "
                     >
                       <span

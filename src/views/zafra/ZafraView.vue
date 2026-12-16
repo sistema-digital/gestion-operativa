@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import { AlertCircle, Construction } from "lucide-vue-next";
 import { useRoute, useRouter } from "vue-router";
 import ZafraModuleShell from "@/components/zafra/ZafraModuleShell.vue";
 import type { ZafraSection } from "@/components/zafra/ZafraNavigation.vue";
+import type { ResultadoBusquedaGlobal } from "@/components/zafra/personal/personal.helpers";
 import { useFeatureAccessStore } from "@/stores/db_mantenimiento/app_feature_access/featureAccess.store";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
 import DistribucionView from "./DistribucionView.vue";
+import PersonalView from "./PersonalView.vue";
+import VacantesView from "./VacantesView.vue";
 
 type ZafraRouteName =
   "ZafraDistribucion" | "ZafraPersonal" | "ZafraVacantes" | "ZafraMovimientos";
@@ -20,24 +23,9 @@ const sectionRoutes: Record<ZafraSection, ZafraRouteName> = {
   movimientos: "ZafraMovimientos",
 };
 
-const sectionContent: Record<
-  ZafraSection,
-  { title: string; description: string }
+const sectionContent: Partial<
+  Record<ZafraSection, { title: string; description: string }>
 > = {
-  distribucion: {
-    title: "Distribución",
-    description: "",
-  },
-  personal: {
-    title: "Personal",
-    description:
-      "La consulta de personal se habilitará en una entrega posterior.",
-  },
-  vacantes: {
-    title: "Vacantes",
-    description:
-      "La consulta de vacantes se habilitará en una entrega posterior.",
-  },
   movimientos: {
     title: "Movimientos",
     description:
@@ -49,6 +37,11 @@ const route = useRoute();
 const router = useRouter();
 const featureAccessStore = useFeatureAccessStore();
 const zafraStore = useZafraStore();
+const personaSeleccionadaId = shallowRef<string | null>(null);
+const destinoDistribucion = shallowRef<{
+  filaId: string | null;
+  ubicacionId: string | null;
+} | null>(null);
 
 const hasAccess = computed(
   () =>
@@ -64,7 +57,9 @@ const activeSection = computed<ZafraSection>(() => {
   return (section as ZafraSection | undefined) ?? "distribucion";
 });
 
-const activeContent = computed(() => sectionContent[activeSection.value]);
+const activeContent = computed(
+  () => sectionContent[activeSection.value] ?? null,
+);
 
 function loadInitialContext(seasonId?: string): void {
   void zafraStore.cargarContextoInicial(seasonId);
@@ -78,6 +73,33 @@ function selectSeason(seasonId: string): void {
   loadInitialContext(seasonId);
 }
 
+function verEnDistribucion(destino: {
+  filaId: string;
+  ubicacionId: string | null;
+}): void {
+  destinoDistribucion.value = destino;
+  void router.push({ name: "ZafraDistribucion" });
+}
+
+function manejarResultadoBusqueda(resultado: ResultadoBusquedaGlobal): void {
+  if (resultado.tipo === "equipo") {
+    destinoDistribucion.value = {
+      filaId: null,
+      ubicacionId: resultado.equipo.ubicacionId,
+    };
+    void router.push({ name: "ZafraDistribucion" });
+    return;
+  }
+
+  if (resultado.fila.esVacante) {
+    void router.push({ name: "ZafraVacantes" });
+    return;
+  }
+
+  personaSeleccionadaId.value = resultado.fila.id;
+  void router.push({ name: "ZafraPersonal" });
+}
+
 watch(
   hasAccess,
   (canAccess) => {
@@ -86,6 +108,16 @@ watch(
     }
   },
   { immediate: true },
+);
+
+watch(
+  () => zafraStore.temporada?.id ?? null,
+  (temporadaId, temporadaAnterior) => {
+    if (temporadaAnterior && temporadaAnterior !== temporadaId) {
+      personaSeleccionadaId.value = null;
+      destinoDistribucion.value = null;
+    }
+  },
 );
 </script>
 
@@ -117,10 +149,14 @@ watch(
     :temporada="zafraStore.temporada"
     :temporadas="zafraStore.temporadas"
     :revision="zafraStore.revision"
+    :filas="zafraStore.filasMatriz"
+    :ubicaciones="zafraStore.ubicacionesActivas"
+    :equipos-sin-plaza="zafraStore.equiposIncorporadosSinPlaza"
     @retry-context="loadInitialContext()"
     @retry-write="zafraStore.reintentarEscritura()"
     @select-season="selectSeason"
     @select-section="selectSection"
+    @select-search-result="manejarResultadoBusqueda"
   >
     <div
       v-if="zafraStore.loading"
@@ -138,8 +174,18 @@ watch(
       </h2>
       <p class="mt-1 text-xs leading-5 text-gray-500">{{ zafraStore.error }}</p>
     </div>
-    <DistribucionView v-else-if="activeSection === 'distribucion'" />
-    <div v-else class="max-w-md text-center">
+    <DistribucionView
+      v-else-if="activeSection === 'distribucion'"
+      :destino="destinoDistribucion"
+    />
+    <PersonalView
+      v-else-if="activeSection === 'personal'"
+      :selected-person-id="personaSeleccionadaId"
+      @clear-selected-person="personaSeleccionadaId = null"
+      @view-distribution="verEnDistribucion"
+    />
+    <VacantesView v-else-if="activeSection === 'vacantes'" />
+    <div v-else-if="activeContent" class="max-w-md text-center">
       <span
         class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-lg border border-main/10 bg-main/5 text-main"
       >
