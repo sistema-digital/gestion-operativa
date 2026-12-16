@@ -39,6 +39,7 @@ vi.mock("@/stores/dbequipos/zafra/zafra.store", () => ({
     indicadores: null,
     ubicacionesActivas: [],
     departamentos: [],
+    directorioExterno: [],
     equiposIncorporadosSinPlaza: [],
     filasMatriz: [],
     permisos: { gestionar_equipo: false },

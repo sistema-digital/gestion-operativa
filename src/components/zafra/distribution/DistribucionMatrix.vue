@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CirclePlus } from "lucide-vue-next";
 
+import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
 import DistribucionMatrixTable from "./DistribucionMatrixTable.vue";
 import type {
   DistribucionBloqueMatriz,
@@ -11,11 +12,13 @@ import type {
 const props = defineProps<{
   matriz: DistribucionMatriz;
   organizacion: DistribucionOrganizacion;
+  puedeCubrir: boolean;
   puedeGestionarEquipo: boolean;
   filaDestacadaId: string | null;
 }>();
 
 const emit = defineEmits<{
+  coverVacancy: [fila: ZafraFilaProyectada];
   reserveAddEquipment: [ubicacionId: string];
 }>();
 
@@ -65,9 +68,11 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
       <DistribucionMatrixTable
         :bloques="matriz.bloques"
         :mostrar-ubicaciones="true"
+        :puede-cubrir="puedeCubrir"
         :puede-gestionar-equipo="puedeGestionarEquipo"
         :fila-destacada-id="filaDestacadaId"
         :turnos="matriz.turnos"
+        @cover-vacancy="emit('coverVacancy', $event)"
         @reserve-add-equipment="reservarAgregarEquipo"
       />
     </section>
@@ -102,9 +107,11 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
       <DistribucionMatrixTable
         :bloques="[bloque]"
         :mostrar-ubicaciones="false"
+        :puede-cubrir="puedeCubrir"
         :puede-gestionar-equipo="puedeGestionarEquipo"
         :fila-destacada-id="filaDestacadaId"
         :turnos="matriz.turnos"
+        @cover-vacancy="emit('coverVacancy', $event)"
       />
     </section>
 

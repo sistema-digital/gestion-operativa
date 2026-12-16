@@ -343,7 +343,7 @@ const zafraAsignarBaseSchema = zafraEscrituraComunEntradaSchema.extend({
 const zafraCubrirVacanteExistenteSchema = zafraAsignarBaseSchema.extend({
   p_modo: z.literal("CUBRIR_VACANTE"),
   p_persona_id: zafraUuidSchema,
-  p_plaza_origen_id: zafraUuidSchema.optional(),
+  p_plaza_origen_id: zafraUuidSchema.nullable().optional(),
   p_confirmar_homonimo: z.boolean().optional(),
 });
 

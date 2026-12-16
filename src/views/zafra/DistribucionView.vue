@@ -13,6 +13,11 @@ import {
   type DistribucionOrganizacion,
 } from "@/components/zafra/distribution/distribution.helpers";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
+import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
+
+const emit = defineEmits<{
+  coverVacancy: [fila: ZafraFilaProyectada];
+}>();
 
 const props = defineProps<{
   destino: { filaId: string | null; ubicacionId: string | null } | null;
@@ -42,6 +47,7 @@ const matriz = computed(() =>
 const puedeGestionarEquipo = computed(
   () => zafraStore.permisos.gestionar_equipo,
 );
+const puedeCubrir = computed(() => zafraStore.permisos.cubrir_vacante);
 
 watch(
   () => zafraStore.temporada?.id ?? null,
@@ -160,8 +166,10 @@ function reservarAgregarEquipo(_ubicacionId: string): void {
     <DistribucionMatrix
       :matriz="matriz"
       :organizacion="organizacion"
+      :puede-cubrir="puedeCubrir"
       :puede-gestionar-equipo="puedeGestionarEquipo"
       :fila-destacada-id="destino?.filaId ?? null"
+      @cover-vacancy="emit('coverVacancy', $event)"
       @reserve-add-equipment="reservarAgregarEquipo"
     />
   </div>

@@ -5,8 +5,14 @@ import { useRoute, useRouter } from "vue-router";
 import ZafraModuleShell from "@/components/zafra/ZafraModuleShell.vue";
 import type { ZafraSection } from "@/components/zafra/ZafraNavigation.vue";
 import type { ResultadoBusquedaGlobal } from "@/components/zafra/personal/personal.helpers";
+import CubrirVacanteModal from "@/components/zafra/vacancies/CubrirVacanteModal.vue";
+import {
+  crearCandidatosCobertura,
+  type CandidatoCobertura,
+} from "@/components/zafra/vacancies/coverVacancy.helpers";
 import { useFeatureAccessStore } from "@/stores/db_mantenimiento/app_feature_access/featureAccess.store";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
+import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
 import DistribucionView from "./DistribucionView.vue";
 import PersonalView from "./PersonalView.vue";
 import VacantesView from "./VacantesView.vue";
@@ -42,6 +48,7 @@ const destinoDistribucion = shallowRef<{
   filaId: string | null;
   ubicacionId: string | null;
 } | null>(null);
+const vacantePorCubrir = shallowRef<ZafraFilaProyectada | null>(null);
 
 const hasAccess = computed(
   () =>
@@ -59,6 +66,12 @@ const activeSection = computed<ZafraSection>(() => {
 
 const activeContent = computed(
   () => sectionContent[activeSection.value] ?? null,
+);
+const candidatosCobertura = computed(() =>
+  crearCandidatosCobertura(
+    zafraStore.filasMatriz,
+    zafraStore.directorioExterno,
+  ),
 );
 
 function loadInitialContext(seasonId?: string): void {
@@ -100,6 +113,43 @@ function manejarResultadoBusqueda(resultado: ResultadoBusquedaGlobal): void {
   void router.push({ name: "ZafraPersonal" });
 }
 
+function abrirCobertura(vacante: ZafraFilaProyectada): void {
+  if (
+    !vacante.esVacante ||
+    !vacante.plazaId ||
+    !zafraStore.permisos.cubrir_vacante
+  ) {
+    return;
+  }
+
+  vacantePorCubrir.value = vacante;
+}
+
+async function confirmarCobertura(
+  candidato: CandidatoCobertura,
+): Promise<void> {
+  const vacante = vacantePorCubrir.value;
+  if (!vacante?.plazaId || !candidato.personaId) return;
+
+  await zafraStore.ejecutarEscritura({
+    tipo: "asignarPersonal",
+    entrada: {
+      p_modo: "CUBRIR_VACANTE",
+      p_persona_id: candidato.personaId,
+      p_plaza_id: vacante.plazaId,
+      p_plaza_origen_id: candidato.plazaId,
+    },
+  });
+
+  if (
+    !zafraStore.errorOperacion &&
+    !zafraStore.escribiendo &&
+    !zafraStore.operacionPendiente
+  ) {
+    vacantePorCubrir.value = null;
+  }
+}
+
 watch(
   hasAccess,
   (canAccess) => {
@@ -116,6 +166,7 @@ watch(
     if (temporadaAnterior && temporadaAnterior !== temporadaId) {
       personaSeleccionadaId.value = null;
       destinoDistribucion.value = null;
+      vacantePorCubrir.value = null;
     }
   },
 );
@@ -177,6 +228,7 @@ watch(
     <DistribucionView
       v-else-if="activeSection === 'distribucion'"
       :destino="destinoDistribucion"
+      @cover-vacancy="abrirCobertura"
     />
     <PersonalView
       v-else-if="activeSection === 'personal'"
@@ -184,7 +236,10 @@ watch(
       @clear-selected-person="personaSeleccionadaId = null"
       @view-distribution="verEnDistribucion"
     />
-    <VacantesView v-else-if="activeSection === 'vacantes'" />
+    <VacantesView
+      v-else-if="activeSection === 'vacantes'"
+      @cover-vacancy="abrirCobertura"
+    />
     <div v-else-if="activeContent" class="max-w-md text-center">
       <span
         class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-lg border border-main/10 bg-main/5 text-main"
@@ -198,5 +253,15 @@ watch(
         {{ activeContent.description }}
       </p>
     </div>
+    <CubrirVacanteModal
+      v-if="vacantePorCubrir"
+      :candidatos="candidatosCobertura"
+      :error="zafraStore.errorOperacion"
+      :escribiendo="zafraStore.escribiendo"
+      :ubicaciones="zafraStore.ubicacionesActivas"
+      :vacante="vacantePorCubrir"
+      @close="vacantePorCubrir = null"
+      @confirm="confirmarCobertura"
+    />
   </ZafraModuleShell>
 </template>

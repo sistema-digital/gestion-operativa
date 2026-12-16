@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
+  ZafraAsignarPersonalEntrada,
   ZafraActualizarPersonalEntrada,
   ZafraContextoCompleto,
   ZafraRespuestaEscritura,
@@ -9,6 +10,7 @@ import type {
 } from "./zafra.types";
 
 const obtenerContextoMock = vi.hoisted(() => vi.fn());
+const asignarPersonalMock = vi.hoisted(() => vi.fn());
 const actualizarPersonalMock = vi.hoisted(() => vi.fn());
 const revertirMovimientoMock = vi.hoisted(() => vi.fn());
 const ZafraServiceErrorMock = vi.hoisted(
@@ -37,6 +39,7 @@ vi.mock("./zafra.service", () => ({
   ZafraResponseValidationError: ZafraResponseValidationErrorMock,
   zafraService: {
     obtenerContexto: obtenerContextoMock,
+    asignarPersonal: asignarPersonalMock,
     actualizarPersonal: actualizarPersonalMock,
     revertirMovimiento: revertirMovimientoMock,
   },
@@ -684,6 +687,91 @@ describe("useZafraStore", () => {
     expect(store.historialPorId[ids.reversion]?.reversion_de_id).toBe(
       ids.movimiento,
     );
+  });
+
+  it("cubre una vacante con una sola RPC, conserva el origen y aplica su delta", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    const plazaOrigen = contexto.plazas.find(
+      (plaza) => plaza.id === ids.plazaOcupada,
+    );
+    const plazaDestino = contexto.plazas.find(
+      (plaza) => plaza.id === ids.plazaVacante,
+    );
+    if (!plazaOrigen || !plazaDestino) {
+      throw new Error(
+        "El contexto ficticio no contiene las plazas requeridas.",
+      );
+    }
+    obtenerContextoMock.mockResolvedValue(contexto);
+    asignarPersonalMock.mockImplementation(
+      async (entrada: ZafraAsignarPersonalEntrada) => ({
+        ...crearRespuestaEscritura(entrada.p_operacion_id, 9),
+        cambios: {
+          personas: [],
+          personal: [],
+          cargos: [],
+          equipos: [],
+          plazas: [
+            { ...plazaOrigen, personal_id: null },
+            { ...plazaDestino, personal_id: ids.personalOcupado },
+          ],
+          ubicaciones: [],
+        },
+      }),
+    );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "asignarPersonal",
+      entrada: {
+        p_modo: "CUBRIR_VACANTE",
+        p_persona_id: ids.personaOcupada,
+        p_plaza_id: ids.plazaVacante,
+        p_plaza_origen_id: ids.plazaOcupada,
+      },
+    });
+
+    expect(asignarPersonalMock).toHaveBeenCalledTimes(1);
+    expect(asignarPersonalMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        p_modo: "CUBRIR_VACANTE",
+        p_persona_id: ids.personaOcupada,
+        p_plaza_id: ids.plazaVacante,
+        p_plaza_origen_id: ids.plazaOcupada,
+      }),
+    );
+    expect(store.plazasPorId[ids.plazaOcupada]?.personal_id).toBeNull();
+    expect(store.plazasPorId[ids.plazaVacante]?.personal_id).toBe(
+      ids.personalOcupado,
+    );
+    expect(store.vacantes.map((fila) => fila.plazaId)).toEqual([
+      ids.plazaOcupada,
+    ]);
+    expect(store.revision).toBe(9);
+  });
+
+  it("rechaza una cobertura con origen sin mover_personal sin alterar el estado", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    contexto.permisos = { ...contexto.permisos, mover_personal: false };
+    obtenerContextoMock.mockResolvedValue(contexto);
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    const destinoAntes = store.plazasPorId[ids.plazaVacante];
+    await store.ejecutarEscritura({
+      tipo: "asignarPersonal",
+      entrada: {
+        p_modo: "CUBRIR_VACANTE",
+        p_persona_id: ids.personaOcupada,
+        p_plaza_id: ids.plazaVacante,
+        p_plaza_origen_id: ids.plazaOcupada,
+      },
+    });
+
+    expect(asignarPersonalMock).not.toHaveBeenCalled();
+    expect(store.plazasPorId[ids.plazaVacante]).toEqual(destinoAntes);
+    expect(store.revision).toBe(8);
   });
 
   it("no invoca la RPC sin permiso o fuera de temporada PRUEBA", async () => {

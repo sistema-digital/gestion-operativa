@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CirclePlus, Phone } from "lucide-vue-next";
+import { ArrowRight, CirclePlus, Phone } from "lucide-vue-next";
 
 import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
 import type {
@@ -10,12 +10,14 @@ import type {
 defineProps<{
   bloques: readonly DistribucionBloqueMatriz[];
   mostrarUbicaciones: boolean;
+  puedeCubrir: boolean;
   puedeGestionarEquipo: boolean;
   turnos: DistribucionMatriz["turnos"];
   filaDestacadaId: string | null;
 }>();
 
 const emit = defineEmits<{
+  coverVacancy: [fila: ZafraFilaProyectada];
   reserveAddEquipment: [ubicacionId: string];
 }>();
 
@@ -206,6 +208,16 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
                           </span>
                         </p>
                       </div>
+                      <button
+                        v-if="fila.esVacante && puedeCubrir"
+                        type="button"
+                        class="ml-auto inline-flex cursor-pointer rounded p-1 text-amber-800 hover:bg-amber-100"
+                        title="Cubrir vacante"
+                        @click="emit('coverVacancy', fila)"
+                      >
+                        <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
+                        <span class="sr-only">Cubrir vacante</span>
+                      </button>
                     </div>
                   </div>
                   <span

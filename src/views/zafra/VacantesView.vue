@@ -14,6 +14,11 @@ import VacancyCards, {
   type VacantesAgrupacion,
 } from "@/components/zafra/vacancies/VacancyCards.vue";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
+import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
+
+const emit = defineEmits<{
+  coverVacancy: [fila: ZafraFilaProyectada];
+}>();
 
 const zafraStore = useZafraStore();
 const filtros = ref<ConsultaFiltros>({ ...filtrosConsultaIniciales });
@@ -150,6 +155,7 @@ function actualizarFiltros(cambios: Partial<ConsultaFiltros>): void {
         :filas="filas"
         :puede-cubrir="zafraStore.permisos.cubrir_vacante"
         :ubicaciones="zafraStore.ubicacionesActivas"
+        @cover-vacancy="emit('coverVacancy', $event)"
       />
     </section>
   </div>

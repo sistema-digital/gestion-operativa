@@ -18,7 +18,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  reserveCover: [fila: ZafraFilaProyectada];
+  coverVacancy: [fila: ZafraFilaProyectada];
 }>();
 
 function nombreGrupo(fila: ZafraFilaProyectada): string {
@@ -87,10 +87,9 @@ const grupos = computed(() => {
           <button
             v-if="puedeCubrir"
             type="button"
-            disabled
-            title="Cubrir vacantes se habilita en Z07."
-            class="inline-flex cursor-not-allowed self-center rounded-md border border-gray-200 bg-gray-50 p-1.5 text-gray-400"
-            @click="emit('reserveCover', fila)"
+            class="inline-flex cursor-pointer self-center rounded-md border border-amber-200 bg-amber-50 p-1.5 text-amber-800 hover:bg-amber-100"
+            title="Cubrir vacante"
+            @click="emit('coverVacancy', fila)"
           >
             <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
             <span class="sr-only">Cubrir vacante</span>
