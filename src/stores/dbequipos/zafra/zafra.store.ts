@@ -41,6 +41,7 @@ function crearPermisosVacios(): ZafraPermisos {
     mover_equipo: false,
     gestionar_equipo: false,
     gestionar_plaza: false,
+    gestionar_incidencia: false,
     revertir: false,
   };
 }

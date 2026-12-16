@@ -96,6 +96,7 @@ const respuestaContextoSinCambios = {
     mover_equipo: true,
     gestionar_equipo: true,
     gestionar_plaza: true,
+    gestionar_incidencia: true,
     revertir: true,
   },
   desde_revision: 1,
@@ -281,6 +282,37 @@ describe("zafraService", () => {
 
     expect(incremental.modo).toBe("incremental");
     expect("plazas" in incremental).toBe(false);
+
+    const completo = zafraContextoRespuestaSchema.parse({
+      ok: true,
+      modo: "completo",
+      zafra: respuestaContextoSinCambios.zafra,
+      temporadas: [],
+      departamentos: [],
+      permisos: respuestaContextoSinCambios.permisos,
+      revision: 1,
+      ubicaciones: [],
+      cargos: [],
+      personas: [],
+      personal: [],
+      equipos: [],
+      plazas: [],
+      turnos: [],
+      movimientos: [],
+      incidencias: [{ id: "incidencia-de-prueba", detalle: null }],
+      resumen: {
+        personal: 0,
+        plazas: 0,
+        ocupadas: 0,
+        vacantes: 0,
+        sin_plaza: 0,
+        equipos: 0,
+        equipos_sin_ubicacion: 0,
+      },
+    });
+
+    expect(completo.modo).toBe("completo");
+    expect(completo.incidencias).toHaveLength(1);
   });
 
   it("propaga una respuesta inválida como error tipado", async () => {

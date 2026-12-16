@@ -180,6 +180,7 @@ export const zafraPermisosSchema = z
     mover_equipo: z.boolean(),
     gestionar_equipo: z.boolean(),
     gestionar_plaza: z.boolean(),
+    gestionar_incidencia: z.boolean(),
     revertir: z.boolean(),
   })
   .strict();
@@ -195,6 +196,8 @@ const zafraResumenSchema = z
     equipos_sin_ubicacion: z.number().int().min(0),
   })
   .strict();
+
+const zafraIncidenciaSchema = z.json();
 
 const zafraCambiosSchema = z
   .object({
@@ -258,6 +261,7 @@ const zafraContextoCompletoSchema = zafraMetadatosContextoSchema
         .strict(),
     ),
     movimientos: z.array(zafraMovimientoHistorialSchema),
+    incidencias: z.array(zafraIncidenciaSchema),
     resumen: zafraResumenSchema,
   })
   .strict();

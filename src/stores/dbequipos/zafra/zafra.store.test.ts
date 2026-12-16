@@ -112,6 +112,7 @@ function crearContextoCompleto(): ZafraContextoCompleto {
       mover_equipo: false,
       gestionar_equipo: false,
       gestionar_plaza: false,
+      gestionar_incidencia: false,
       revertir: false,
     },
     revision: 8,
@@ -371,6 +372,7 @@ function habilitarPermisos(
       mover_equipo: true,
       gestionar_equipo: true,
       gestionar_plaza: true,
+      gestionar_incidencia: true,
       revertir: true,
     },
   };
