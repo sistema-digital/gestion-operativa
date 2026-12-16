@@ -1,21 +1,57 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ZafraContextoCompleto } from "./zafra.types";
+import type {
+  ZafraActualizarPersonalEntrada,
+  ZafraContextoCompleto,
+  ZafraRespuestaEscritura,
+  ZafraRevertirMovimientoEntrada,
+} from "./zafra.types";
 
 const obtenerContextoMock = vi.hoisted(() => vi.fn());
+const actualizarPersonalMock = vi.hoisted(() => vi.fn());
+const revertirMovimientoMock = vi.hoisted(() => vi.fn());
+const ZafraServiceErrorMock = vi.hoisted(
+  () =>
+    class ZafraServiceError extends Error {
+      constructor(
+        message: string,
+        readonly code: string | null,
+        readonly details: string | null,
+      ) {
+        super(message);
+      }
+    },
+);
+const ZafraResponseValidationErrorMock = vi.hoisted(
+  () =>
+    class ZafraResponseValidationError extends Error {
+      constructor() {
+        super("Respuesta inválida");
+      }
+    },
+);
 
 vi.mock("./zafra.service", () => ({
-  zafraService: { obtenerContexto: obtenerContextoMock },
+  ZafraServiceError: ZafraServiceErrorMock,
+  ZafraResponseValidationError: ZafraResponseValidationErrorMock,
+  zafraService: {
+    obtenerContexto: obtenerContextoMock,
+    actualizarPersonal: actualizarPersonalMock,
+    revertirMovimiento: revertirMovimientoMock,
+  },
 }));
 
 import { useZafraStore } from "./zafra.store";
+import { ZafraServiceError } from "./zafra.service";
 
 const ids = {
   cargo: "11111111-1111-4111-8111-111111111111",
   equipoActivo: "22222222-2222-4222-8222-222222222222",
   equipoSinPlazas: "33333333-3333-4333-8333-333333333333",
   equipoRetirado: "44444444-4444-4444-8444-444444444444",
+  movimiento: "56565656-5656-4565-8565-565656565656",
+  reversion: "57575757-5757-4575-8575-575757575757",
   personaDirectorio: "55555555-5555-4555-8555-555555555555",
   personaOcupada: "66666666-6666-4666-8666-666666666666",
   personaSinPlaza: "77777777-7777-4777-8777-777777777777",
@@ -53,7 +89,7 @@ function crearPromesaPendiente<T>(): {
 function crearContextoCompleto(): ZafraContextoCompleto {
   const temporada = {
     id: ids.temporada,
-    nombre: "Zafra ficticia",
+    nombre: "Zafra 2027 — PRUEBA",
     fecha_inicio: null,
     fecha_fin: null,
     activo: true,
@@ -281,6 +317,65 @@ function crearContextoCompleto(): ZafraContextoCompleto {
   };
 }
 
+function crearRespuestaEscritura(
+  operacionId: string,
+  revision: number,
+): ZafraRespuestaEscritura {
+  return {
+    ok: true,
+    operacion_id: operacionId,
+    revision,
+    cambios: {
+      personas: [],
+      personal: [],
+      cargos: [],
+      equipos: [],
+      plazas: [],
+      ubicaciones: [],
+    },
+    eliminados: {
+      personas: [],
+      personal: [],
+      cargos: [],
+      equipos: [],
+      plazas: [],
+      ubicaciones: [],
+    },
+    movimiento: {
+      id: ids.movimiento,
+      zafra_id: ids.temporada,
+      operacion_id: operacionId,
+      tipo: "PRUEBA",
+      revision,
+      realizado_por: ids.personaOcupada,
+      realizado_por_nombre: "Usuario de prueba",
+      realizado_at: marcaTiempo,
+      motivo: null,
+      reversion_de_id: null,
+      detalle: {},
+    },
+  };
+}
+
+function habilitarPermisos(
+  contexto: ZafraContextoCompleto,
+): ZafraContextoCompleto {
+  return {
+    ...contexto,
+    permisos: {
+      ver: true,
+      editar_personal: true,
+      cubrir_vacante: true,
+      registrar_personal: true,
+      mover_personal: true,
+      mover_equipo: true,
+      gestionar_equipo: true,
+      gestionar_plaza: true,
+      revertir: true,
+    },
+  };
+}
+
 describe("useZafraStore", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -385,5 +480,232 @@ describe("useZafraStore", () => {
     expect(store.filasMatriz).toEqual([]);
     expect(store.directorioExterno).toEqual([]);
     expect(store.loading).toBe(false);
+  });
+
+  it("escribe una vez, aplica el delta consecutivo y actualiza las proyecciones sin recargar", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    const persona = contexto.personas.find(
+      (fila) => fila.id === ids.personaSinPlaza,
+    );
+    if (!persona) {
+      throw new Error("La persona ficticia requerida no existe.");
+    }
+
+    obtenerContextoMock.mockResolvedValue(contexto);
+    actualizarPersonalMock.mockImplementation(
+      async (entrada: ZafraActualizarPersonalEntrada) => ({
+        ...crearRespuestaEscritura(entrada.p_operacion_id, 9),
+        cambios: {
+          personas: [{ ...persona, nombre: "Beto actualizado" }],
+          personal: [],
+          cargos: [],
+          equipos: [],
+          plazas: [],
+          ubicaciones: [],
+        },
+      }),
+    );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: {
+        p_persona_id: ids.personaSinPlaza,
+        p_datos: { nombre: "Beto actualizado" },
+      },
+    });
+
+    expect(actualizarPersonalMock).toHaveBeenCalledTimes(1);
+    expect(obtenerContextoMock).toHaveBeenCalledTimes(1);
+    expect(store.revision).toBe(9);
+    expect(
+      store.buscarFilas("beto actualizado").map((fila) => fila.id),
+    ).toEqual([ids.personalSinPlaza]);
+    expect(store.operacionPendiente).toBeNull();
+  });
+
+  it("retiene el UUID y el payload tras un timeout, y bloquea el doble envío", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    const respuestaPendiente = crearPromesaPendiente<ZafraRespuestaEscritura>();
+    const entradaReintentada =
+      crearPromesaPendiente<ZafraActualizarPersonalEntrada>();
+    const telefonos = ["60000009"];
+
+    obtenerContextoMock.mockResolvedValue(contexto);
+    actualizarPersonalMock
+      .mockRejectedValueOnce(new Error("Tiempo de espera agotado"))
+      .mockImplementationOnce((entrada: ZafraActualizarPersonalEntrada) => {
+        entradaReintentada.resolve(entrada);
+        return respuestaPendiente.promise;
+      });
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { telefonos } },
+    });
+    telefonos.push("60000010");
+    await store.cargarContextoInicial(ids.temporadaAlterna);
+
+    expect(obtenerContextoMock).toHaveBeenCalledTimes(1);
+    expect(store.temporada?.id).toBe(ids.temporada);
+
+    const reintento = store.reintentarEscritura();
+    const primeraEntrada = await entradaReintentada.promise;
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { telefonos } },
+    });
+
+    expect(actualizarPersonalMock).toHaveBeenCalledTimes(2);
+    expect(store.escribiendo).toBe(true);
+    expect(store.operacionPendiente?.operacionId).toBe(
+      primeraEntrada.p_operacion_id,
+    );
+    expect(primeraEntrada.p_datos.telefonos).toEqual(["60000009"]);
+
+    respuestaPendiente.resolve(
+      crearRespuestaEscritura(primeraEntrada.p_operacion_id, 9),
+    );
+    await reintento;
+
+    expect(actualizarPersonalMock).toHaveBeenCalledTimes(2);
+    expect(actualizarPersonalMock.mock.calls[0]?.[0]).toMatchObject({
+      p_operacion_id: primeraEntrada.p_operacion_id,
+      p_revision_esperada: 8,
+      p_datos: { telefonos: ["60000009"] },
+    });
+    expect(actualizarPersonalMock.mock.calls[1]?.[0]).toEqual(
+      actualizarPersonalMock.mock.calls[0]?.[0],
+    );
+  });
+
+  it("marca sincronización ante conflicto 40001 sin mutar la caché", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    obtenerContextoMock.mockResolvedValue(contexto);
+    actualizarPersonalMock.mockRejectedValue(
+      new ZafraServiceError("Revisión obsoleta", "40001", null),
+    );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    const plazaAntes = store.plazasPorId[ids.plazaVacante];
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { nombre: "Ana" } },
+    });
+
+    expect(store.errorOperacion).toBe(
+      "Revisión obsoleta Sincroniza el contexto antes de continuar.",
+    );
+    expect(store.requiereSincronizacion).toBe(true);
+    expect(store.plazasPorId[ids.plazaVacante]).toEqual(plazaAntes);
+    expect(store.revision).toBe(8);
+    expect(store.operacionPendiente).toBeNull();
+  });
+
+  it("ignora un delta viejo y no aplica un salto de revisión", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    obtenerContextoMock.mockResolvedValue(contexto);
+    actualizarPersonalMock
+      .mockImplementationOnce(async (entrada: ZafraActualizarPersonalEntrada) =>
+        crearRespuestaEscritura(entrada.p_operacion_id, 8),
+      )
+      .mockImplementationOnce(
+        async (entrada: ZafraActualizarPersonalEntrada) => ({
+          ...crearRespuestaEscritura(entrada.p_operacion_id, 10),
+          eliminados: {
+            personas: [],
+            personal: [],
+            cargos: [],
+            equipos: [],
+            plazas: [ids.plazaVacante],
+            ubicaciones: [],
+          },
+        }),
+      );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { nombre: "Ana" } },
+    });
+    expect(store.revision).toBe(8);
+    expect(store.requiereSincronizacion).toBe(false);
+
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { nombre: "Ana" } },
+    });
+    expect(store.requiereSincronizacion).toBe(true);
+    expect(store.plazasPorId[ids.plazaVacante]).toBeDefined();
+    expect(store.revision).toBe(8);
+  });
+
+  it("aplica una reversión, elimina filas y marca el movimiento original", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    const original = crearRespuestaEscritura(ids.movimiento, 8).movimiento;
+    contexto.movimientos = [{ ...original, revertido: false }];
+    obtenerContextoMock.mockResolvedValue(contexto);
+    revertirMovimientoMock.mockImplementation(
+      async (entrada: ZafraRevertirMovimientoEntrada) => ({
+        ...crearRespuestaEscritura(entrada.p_operacion_id, 9),
+        eliminados: {
+          personas: [],
+          personal: [],
+          cargos: [],
+          equipos: [],
+          plazas: [ids.plazaVacante],
+          ubicaciones: [],
+        },
+        movimiento: {
+          ...crearRespuestaEscritura(entrada.p_operacion_id, 9).movimiento,
+          id: ids.reversion,
+          reversion_de_id: ids.movimiento,
+        },
+      }),
+    );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "revertirMovimiento",
+      entrada: { p_movimiento_id: ids.movimiento, p_motivo: null },
+    });
+
+    expect(store.plazasPorId[ids.plazaVacante]).toBeUndefined();
+    expect(store.historialPorId[ids.movimiento]?.revertido).toBe(true);
+    expect(store.historialPorId[ids.reversion]?.reversion_de_id).toBe(
+      ids.movimiento,
+    );
+  });
+
+  it("no invoca la RPC sin permiso o fuera de temporada PRUEBA", async () => {
+    const sinPermiso = crearContextoCompleto();
+    obtenerContextoMock.mockResolvedValueOnce(sinPermiso);
+    const storeSinPermiso = useZafraStore();
+
+    await storeSinPermiso.cargarContextoInicial();
+    await storeSinPermiso.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { nombre: "Ana" } },
+    });
+
+    const produccion = habilitarPermisos(crearContextoCompleto());
+    produccion.zafra = { ...produccion.zafra, nombre: "Zafra 2027" };
+    produccion.temporadas = [produccion.zafra];
+    obtenerContextoMock.mockResolvedValueOnce(produccion);
+    const storeProduccion = useZafraStore();
+
+    await storeProduccion.cargarContextoInicial();
+    await storeProduccion.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: { p_persona_id: ids.personaOcupada, p_datos: { nombre: "Ana" } },
+    });
+
+    expect(actualizarPersonalMock).not.toHaveBeenCalled();
   });
 });

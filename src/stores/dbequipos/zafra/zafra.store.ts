@@ -6,7 +6,16 @@ import {
   proyectarContextoZafra,
   type ZafraContextoProyectado,
 } from "./zafra.mappers";
-import { zafraService } from "./zafra.service";
+import {
+  aplicarDeltaZafra,
+  crearOperacionEscrituraPendiente,
+  ejecutarOperacionEscritura,
+  tienePermisoParaEscritura,
+  type ZafraOperacionEscrituraPendiente,
+  type ZafraOperacionPendienteVisible,
+  type ZafraSolicitudEscritura,
+} from "./zafra.helpers";
+import { ZafraResponseValidationError, zafraService } from "./zafra.service";
 import type {
   ZafraCargo,
   ZafraContextoCompleto,
@@ -57,6 +66,37 @@ function textoFilaParaBusqueda(
   );
 }
 
+function esTemporadaPrueba(temporada: ZafraTemporada): boolean {
+  return temporada.nombre.toLocaleUpperCase().includes("PRUEBA");
+}
+
+function mensajeDeError(causa: Error): string {
+  return causa.message || "No se pudo completar la operación de Zafra.";
+}
+
+function codigoDeErrorServicio(causa: Error): string | null {
+  if (
+    "code" in causa &&
+    (typeof causa.code === "string" || causa.code === null)
+  ) {
+    return causa.code;
+  }
+
+  return null;
+}
+
+function esErrorIncierto(causa: Error): boolean {
+  if (causa instanceof ZafraResponseValidationError) {
+    return false;
+  }
+  const codigo = codigoDeErrorServicio(causa);
+  if (codigo === null) {
+    return true;
+  }
+
+  return /^(408|429|5\d\d)$/.test(codigo);
+}
+
 export const useZafraStore = defineStore("dbequipos_zafra", () => {
   const temporada = shallowRef<ZafraTemporada | null>(null);
   const temporadas = shallowRef<ZafraTemporada[]>([]);
@@ -76,10 +116,29 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
   const contextoCargado = shallowRef(false);
   const loading = shallowRef(false);
   const error = shallowRef<string | null>(null);
+  const escribiendo = shallowRef(false);
+  const requiereSincronizacion = shallowRef(false);
+  const errorOperacion = shallowRef<string | null>(null);
+  const operacionPendienteInterna =
+    shallowRef<ZafraOperacionEscrituraPendiente | null>(null);
 
   let cargaEnCurso: Promise<void> | null = null;
   let temporadaEnCarga: string | null = null;
   let sesionContexto = 0;
+
+  const operacionPendiente = computed<ZafraOperacionPendienteVisible | null>(
+    () => {
+      const operacion = operacionPendienteInterna.value;
+      if (!operacion) {
+        return null;
+      }
+
+      return {
+        operacionId: operacion.payload.p_operacion_id,
+        tipo: operacion.tipo,
+      };
+    },
+  );
 
   const proyeccion = computed(() => {
     if (!temporada.value) {
@@ -185,9 +244,19 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     contextoCargado.value = false;
     loading.value = false;
     error.value = null;
+    escribiendo.value = false;
+    requiereSincronizacion.value = false;
+    errorOperacion.value = null;
+    operacionPendienteInterna.value = null;
   }
 
   async function cargarContextoInicial(zafraId?: string): Promise<void> {
+    if (escribiendo.value || operacionPendienteInterna.value) {
+      errorOperacion.value =
+        "No se puede cambiar de temporada mientras hay una escritura pendiente.";
+      return;
+    }
+
     const temporadaSolicitada = zafraId ?? null;
     const yaEsElContextoActual =
       contextoCargado.value &&
@@ -249,6 +318,152 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     }
   }
 
+  function aplicarResultadoDelta(
+    respuesta: Awaited<ReturnType<typeof ejecutarOperacionEscritura>>,
+  ): boolean {
+    const revisionActual = revision.value;
+    if (revisionActual === null) {
+      requiereSincronizacion.value = true;
+      errorOperacion.value =
+        "No hay una revisión local para aplicar la respuesta de escritura.";
+      return false;
+    }
+
+    const resultado = aplicarDeltaZafra(
+      respuesta,
+      revisionActual,
+      {
+        cargos: cargosPorId.value,
+        equipos: equiposPorId.value,
+        personas: personasPorId.value,
+        personal: personalPorId.value,
+        plazas: plazasPorId.value,
+        ubicaciones: ubicacionesPorId.value,
+      },
+      historialPorId.value,
+    );
+
+    if (resultado.estado === "ignorado") {
+      return true;
+    }
+    if (resultado.estado === "requiere_sincronizacion") {
+      requiereSincronizacion.value = true;
+      errorOperacion.value = resultado.mensaje;
+      return false;
+    }
+
+    cargosPorId.value = resultado.registros.cargos;
+    equiposPorId.value = resultado.registros.equipos;
+    personasPorId.value = resultado.registros.personas;
+    personalPorId.value = resultado.registros.personal;
+    plazasPorId.value = resultado.registros.plazas;
+    ubicacionesPorId.value = resultado.registros.ubicaciones;
+    historialPorId.value = resultado.historialPorId;
+    revision.value = resultado.revision;
+    if (temporada.value) {
+      temporada.value = { ...temporada.value, revision: resultado.revision };
+    }
+
+    return true;
+  }
+
+  async function reintentarEscritura(): Promise<void> {
+    const operacion = operacionPendienteInterna.value;
+    if (!operacion || escribiendo.value) {
+      return;
+    }
+
+    escribiendo.value = true;
+    errorOperacion.value = null;
+    try {
+      const respuesta = await ejecutarOperacionEscritura(operacion);
+      if (respuesta.operacion_id !== operacion.payload.p_operacion_id) {
+        requiereSincronizacion.value = true;
+        errorOperacion.value =
+          "La respuesta no corresponde a la operación pendiente; sincroniza el contexto.";
+        operacionPendienteInterna.value = null;
+        return;
+      }
+
+      aplicarResultadoDelta(respuesta);
+      operacionPendienteInterna.value = null;
+    } catch (causa) {
+      const errorDeEscritura =
+        causa instanceof Error
+          ? causa
+          : new Error("No se pudo completar la operación de Zafra.");
+      const incierto = esErrorIncierto(errorDeEscritura);
+      const conflicto = codigoDeErrorServicio(errorDeEscritura) === "40001";
+      if (conflicto || !incierto) {
+        operacionPendienteInterna.value = null;
+      }
+      if (
+        conflicto ||
+        errorDeEscritura instanceof ZafraResponseValidationError
+      ) {
+        requiereSincronizacion.value = true;
+      }
+
+      errorOperacion.value = `${mensajeDeError(errorDeEscritura)}${
+        incierto
+          ? " Resultado no confirmado. Reintenta con el mismo ID."
+          : requiereSincronizacion.value
+            ? " Sincroniza el contexto antes de continuar."
+            : ""
+      }`;
+    } finally {
+      escribiendo.value = false;
+    }
+  }
+
+  async function ejecutarEscritura(
+    solicitud: ZafraSolicitudEscritura,
+  ): Promise<void> {
+    if (escribiendo.value) {
+      return;
+    }
+    if (!temporada.value || revision.value === null || !contextoCargado.value) {
+      errorOperacion.value =
+        "Carga el contexto de Zafra antes de realizar una escritura.";
+      return;
+    }
+    if (
+      !esTemporadaPrueba(temporada.value) ||
+      !tienePermisoParaEscritura(solicitud, permisos.value)
+    ) {
+      errorOperacion.value =
+        "No tienes autorización para esta operación o la temporada no es de prueba.";
+      return;
+    }
+    if (requiereSincronizacion.value) {
+      errorOperacion.value =
+        "Sincroniza el contexto antes de volver a guardar.";
+      return;
+    }
+    if (operacionPendienteInterna.value) {
+      errorOperacion.value =
+        "Hay una operación pendiente; reinténtala antes de continuar.";
+      return;
+    }
+
+    try {
+      operacionPendienteInterna.value = crearOperacionEscrituraPendiente(
+        solicitud,
+        temporada.value.id,
+        revision.value,
+      );
+    } catch (causa) {
+      errorOperacion.value = mensajeDeError(
+        causa instanceof Error
+          ? causa
+          : new Error("Los datos de la operación no son válidos."),
+      );
+      return;
+    }
+
+    await reintentarEscritura();
+  }
+
   function filtrarFilas(filtro: ZafraFiltroFilas = {}) {
     const busqueda = filtro.busqueda ? normalizarBusqueda(filtro.busqueda) : "";
 
@@ -297,6 +512,10 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     contextoCargado,
     loading,
     error,
+    escribiendo,
+    requiereSincronizacion,
+    errorOperacion,
+    operacionPendiente,
     proyeccion,
     filasMatriz,
     vacantes,
@@ -312,6 +531,8 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     historial,
     cargarContextoInicial,
     limpiarContexto,
+    ejecutarEscritura,
+    reintentarEscritura,
     filtrarFilas,
     buscarFilas,
   };
