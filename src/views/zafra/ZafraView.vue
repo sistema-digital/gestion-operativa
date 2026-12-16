@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, watch } from "vue";
-import { AlertCircle, Construction, LayoutGrid } from "lucide-vue-next";
+import { AlertCircle, Construction } from "lucide-vue-next";
 import { useRoute, useRouter } from "vue-router";
 import ZafraModuleShell from "@/components/zafra/ZafraModuleShell.vue";
 import type { ZafraSection } from "@/components/zafra/ZafraNavigation.vue";
 import { useFeatureAccessStore } from "@/stores/db_mantenimiento/app_feature_access/featureAccess.store";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
+import DistribucionView from "./DistribucionView.vue";
 
 type ZafraRouteName =
   "ZafraDistribucion" | "ZafraPersonal" | "ZafraVacantes" | "ZafraMovimientos";
@@ -25,8 +26,7 @@ const sectionContent: Record<
 > = {
   distribucion: {
     title: "Distribución",
-    description:
-      "La matriz de distribución se habilitará en la siguiente entrega.",
+    description: "",
   },
   personal: {
     title: "Personal",
@@ -138,16 +138,12 @@ watch(
       </h2>
       <p class="mt-1 text-xs leading-5 text-gray-500">{{ zafraStore.error }}</p>
     </div>
+    <DistribucionView v-else-if="activeSection === 'distribucion'" />
     <div v-else class="max-w-md text-center">
       <span
         class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-lg border border-main/10 bg-main/5 text-main"
       >
-        <LayoutGrid
-          v-if="activeSection === 'distribucion'"
-          class="h-6 w-6"
-          aria-hidden="true"
-        />
-        <Construction v-else class="h-6 w-6" aria-hidden="true" />
+        <Construction class="h-6 w-6" aria-hidden="true" />
       </span>
       <h2 class="mt-3 text-base font-bold text-main">
         {{ activeContent.title }}

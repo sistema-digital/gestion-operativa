@@ -312,6 +312,9 @@ describe("zafraService", () => {
     });
 
     expect(completo.modo).toBe("completo");
+    if (completo.modo !== "completo") {
+      throw new Error("Se esperaba un contexto completo de Zafra.");
+    }
     expect(completo.incidencias).toHaveLength(1);
   });
 

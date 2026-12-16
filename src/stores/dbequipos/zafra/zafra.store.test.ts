@@ -299,6 +299,7 @@ function crearContextoCompleto(): ZafraContextoCompleto {
         updated_at: marcaTiempo,
       },
     ],
+    incidencias: [],
     turnos: [
       { id: 1, nombre: "Turno 1" },
       { id: 2, nombre: "Turno 2" },
