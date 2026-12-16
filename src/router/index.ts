@@ -6,6 +6,7 @@ import {
 import { useFeatureAccessStore } from "@/stores/db_mantenimiento/app_feature_access/featureAccess.store";
 import { useNavigationLoaderStore } from "@/stores/navigationLoader.store";
 import { useSessionValidationStore } from "@/stores/sessionValidation.store";
+import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
 import {
   SEGUIMIENTO_ADMINISTRATIVE_JORNADAS_ROUTE_FEATURES,
   SEGUIMIENTO_FEATURES,
@@ -57,6 +58,7 @@ const moduleHomeRoutes: readonly ModuleHomeRoute[] = [
     path: "/engrase/filtros",
     requiredFeatures: ["module_engrase", "ver_filtros_engrase"],
   },
+  { path: "/zafra", requiredFeatures: ["zafra.acceder"] },
   {
     path: "/panel-admin",
     requiredFeatures: [PANEL_ADMIN_FEATURES.module],
@@ -237,6 +239,35 @@ const router = createRouter({
           meta: { requiredFeature: "module_catalog" },
         },
         {
+          path: "zafra",
+          name: "Zafra",
+          component: () => import("@/views/zafra/ZafraView.vue"),
+          redirect: { name: "ZafraDistribucion" },
+          meta: { requiredFeature: "zafra.acceder" },
+          children: [
+            {
+              path: "distribucion",
+              name: "ZafraDistribucion",
+              component: EmptyRouteComponent,
+            },
+            {
+              path: "personal",
+              name: "ZafraPersonal",
+              component: EmptyRouteComponent,
+            },
+            {
+              path: "vacantes",
+              name: "ZafraVacantes",
+              component: EmptyRouteComponent,
+            },
+            {
+              path: "movimientos",
+              name: "ZafraMovimientos",
+              component: EmptyRouteComponent,
+            },
+          ],
+        },
+        {
           path: "engrase/catalogo",
           name: "CatalogoEngrase",
           component: () =>
@@ -392,6 +423,7 @@ router.beforeEach(async (to, from) => {
   const sessionStatus = await sessionValidationStore.validateSession();
 
   if (sessionStatus === "sin_sesion") {
+    useZafraStore().limpiarContexto();
     sessionValidationStore.clearPendingProtectedPath();
     return { name: "Login" };
   }

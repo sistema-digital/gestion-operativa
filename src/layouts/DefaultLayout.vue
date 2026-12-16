@@ -23,6 +23,7 @@ import { useUserStore } from "@/stores/userStore";
 import { useFiltrosCatalogoStore } from "@/stores/dbequipos/engrase/catalogo/filtrosCatalogo.store";
 import { useAceitesCatalogoStore } from "@/stores/dbequipos/engrase/catalogo/aceitesCatalogo.store";
 import { useSistemasCatalogoStore } from "@/stores/dbequipos/engrase/catalogo/sistemasCatalogo.store";
+import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
 import { useDashboardHeaderNav } from "@/composables/useDashboardHeaderNav";
 import { useCatalogoEngrasePermissions } from "@/composables/engrase/catalogo/useCatalogoEngrasePermissions";
 import { fetchAppVersion } from "@/pwa/appVersion";
@@ -52,6 +53,7 @@ import {
   ClipboardPenLine,
   MoreHorizontal,
   UserRound,
+  UsersRound,
 } from "lucide-vue-next";
 
 const router = useRouter();
@@ -61,6 +63,7 @@ const userStore = useUserStore();
 const filtrosCatalogoStore = useFiltrosCatalogoStore();
 const aceitesCatalogoStore = useAceitesCatalogoStore();
 const sistemasCatalogoStore = useSistemasCatalogoStore();
+const zafraStore = useZafraStore();
 const { isLoaded: isFeatureAccessLoaded } = storeToRefs(featureAccessStore);
 const { profile: userProfile, email: userEmail } = storeToRefs(userStore);
 const isSidebarOpen = shallowRef(false);
@@ -93,6 +96,7 @@ const VIEW_PROFILE_FEATURE = "ver_datos_perfil";
 const MODULE_ENGRASE_FEATURE = "module_engrase";
 const VIEW_FILTROS_ENGRASE_FEATURE = "ver_filtros_engrase";
 const VIEW_ACTIVIDAD_EQUIPO_FEATURE = "ver_dashboard_actividad_equipo";
+const ZAFRA_ACCESS_FEATURE = "zafra.acceder";
 const engraseDesktopOpen = ref(false);
 const mobileMoreOpen = ref(false);
 const mobileEngraseOpen = ref(false);
@@ -138,6 +142,12 @@ const allMenuItems = [
     path: "/catalogo",
     icon: Book,
     requiredFeature: MODULE_CATALOG_FEATURE,
+  },
+  {
+    name: "Personal de zafra",
+    path: "/zafra",
+    icon: UsersRound,
+    requiredFeature: ZAFRA_ACCESS_FEATURE,
   },
   {
     name: "Panel Admin",
@@ -347,7 +357,9 @@ const dashboardMenuItems = computed(() =>
 );
 const operationMenuItems = computed(() =>
   menuItems.value.filter((item) =>
-    ["/mantenimiento", "/reparaciones", "/calificaciones"].includes(item.path),
+    ["/mantenimiento", "/reparaciones", "/calificaciones", "/zafra"].includes(
+      item.path,
+    ),
   ),
 );
 const managementMenuItems = computed(() =>
@@ -450,6 +462,7 @@ const viewTitle = computed(() => {
   if (route.path.startsWith("/panel-admin")) return "PANEL ADMINISTRADOR";
   if (route.path.startsWith("/catalogo")) return "CATÁLOGO";
   if (route.path.startsWith("/engrase")) return "ENGRASE";
+  if (route.path.startsWith("/zafra")) return "PERSONAL DE ZAFRA";
   if (route.path.startsWith("/seguimiento")) return "SEGUIMIENTO";
   return menuItems.value.find((i) => isActive(i.path))?.name || "Dashboard";
 });
@@ -802,6 +815,7 @@ const logout = async () => {
   filtrosCatalogoStore.reset();
   aceitesCatalogoStore.reset();
   sistemasCatalogoStore.reset();
+  zafraStore.limpiarContexto();
   featureAccessStore.reset();
   userStore.reset();
   router.push("/login");
