@@ -44,7 +44,7 @@ function selectSection(section: ZafraSection): void {
       v-for="section in sections"
       :key="section.id"
       type="button"
-      class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main sm:px-3"
+      class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[9px] px-2 py-2 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main min-[581px]:gap-[7px] min-[581px]:px-[13px] min-[581px]:py-[9px] min-[581px]:text-xs"
       :class="
         activeSection === section.id
           ? 'bg-main text-white'

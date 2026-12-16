@@ -58,16 +58,15 @@ const hasError = computed(
 
 <template>
   <main
-    class="mx-auto flex min-h-full w-[94%] min-w-0 max-w-[1540px] flex-col py-4 pb-20 text-gray-700 lg:pb-8"
+    class="mx-auto flex min-h-full w-[94%] min-w-0 max-w-[1540px] flex-col py-4 pb-8 text-gray-700 max-[580px]:mx-2.5 max-[580px]:w-auto max-[580px]:pt-3"
   >
     <header class="mb-3 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-lg font-bold tracking-tight text-main sm:text-xl">
+        <h1
+          class="text-[23px] font-bold tracking-tight text-main [font-stretch:condensed] min-[581px]:text-[28px]"
+        >
           Personal de zafra
         </h1>
-        <p class="mt-0.5 text-xs text-gray-500">
-          Distribución operativa por temporada
-        </p>
       </div>
       <div
         class="inline-flex items-center gap-2 rounded-lg border border-[#c9c4b9] bg-white px-3 py-2 text-xs font-semibold text-main"
@@ -141,7 +140,7 @@ const hasError = computed(
     </section>
 
     <section
-      class="mb-3 flex flex-col gap-2 rounded-[18px] border border-gray-200 bg-white p-2.5 shadow-sm lg:flex-row lg:items-center lg:justify-between"
+      class="mb-3 flex flex-col gap-2 rounded-[18px] border border-gray-200 bg-white p-2.5 shadow-sm min-[951px]:flex-row min-[951px]:items-center min-[951px]:justify-between min-[951px]:gap-4 max-[580px]:rounded-[13px] max-[580px]:p-[7px]"
       aria-label="Navegación y búsqueda del módulo"
     >
       <ZafraNavigation
@@ -149,7 +148,7 @@ const hasError = computed(
         @select-section="emit('selectSection', $event)"
       />
       <div
-        class="flex h-9 w-full items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-400 lg:w-[42%] lg:max-w-[440px]"
+        class="flex h-[35px] w-full items-center gap-2 rounded-[10px] border border-gray-300 bg-white px-2.5 text-xs text-gray-400 min-[951px]:w-[42%] min-[951px]:max-w-[440px]"
       >
         <Search class="h-4 w-4 shrink-0" aria-hidden="true" />
         <input
