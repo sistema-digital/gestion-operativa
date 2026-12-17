@@ -23,7 +23,9 @@ describe("RegistrarTrabajadorForm", () => {
   it("no usa una búsqueda numérica como nombre inicial", () => {
     const wrapper = montarFormulario({ consultaInicial: "0012" });
 
-    expect(wrapper.get("#registro-nombre").element.value).toBe("");
+    expect(
+      wrapper.get<HTMLInputElement>("#registro-nombre").element.value,
+    ).toBe("");
   });
 
   it("normaliza vacíos, conserva ceros de teléfonos y emite una sola intención válida", async () => {

@@ -8,6 +8,8 @@ import type {
 } from "@/stores/dbequipos/zafra/zafra.types";
 import PersonalView from "./PersonalView.vue";
 
+const ejecutarEscrituraMock = vi.hoisted(() => vi.fn());
+
 const ubicacion: ZafraUbicacion = {
   id: "ubicacion-1",
   zafra_id: "zafra-1",
@@ -57,7 +59,15 @@ vi.mock("@/stores/dbequipos/zafra/zafra.store", () => ({
     departamentos: ["Operaciones"],
     filasMatriz: [fila],
     permisos,
+    personalPorId: {
+      "personal-1": { activo: true, zafra_id: "zafra-1" },
+    },
+    temporada: { id: "zafra-1" },
     ubicacionesActivas: [ubicacion],
+    escribiendo: false,
+    errorOperacion: null,
+    operacionPendiente: null,
+    ejecutarEscritura: ejecutarEscrituraMock,
   }),
 }));
 
@@ -81,5 +91,41 @@ describe("PersonalView", () => {
     expect(wrapper.emitted("viewDistribution")).toEqual([
       [{ filaId: "persona-1", ubicacionId: "ubicacion-1" }],
     ]);
+  });
+
+  it("envía el ID global de persona una sola vez al guardar una edición", async () => {
+    ejecutarEscrituraMock.mockResolvedValue(undefined);
+    const wrapper = mount(PersonalView, {
+      props: { selectedPersonId: null },
+    });
+
+    await wrapper.get("button.group").trigger("click");
+    const editar = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("Editar datos personales"));
+    if (!editar) throw new Error("No se encontró la acción de edición.");
+    await editar.trigger("click");
+    await wrapper
+      .get('input[aria-label="Número de teléfono"]')
+      .setValue("60000001");
+    const agregarTelefono = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("Agregar teléfono"));
+    if (!agregarTelefono)
+      throw new Error("No se encontró la acción para agregar teléfono.");
+    await agregarTelefono.trigger("click");
+    await wrapper
+      .findAll('input[aria-label="Número de teléfono"]')[1]
+      ?.setValue("60000002");
+    await wrapper.get("form.coverform").trigger("submit");
+
+    expect(ejecutarEscrituraMock).toHaveBeenCalledTimes(1);
+    expect(ejecutarEscrituraMock).toHaveBeenCalledWith({
+      tipo: "actualizarPersonal",
+      entrada: {
+        p_persona_id: "persona-1",
+        p_datos: { telefonos: ["60000001", "60000002"] },
+      },
+    });
   });
 });

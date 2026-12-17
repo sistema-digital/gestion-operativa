@@ -39,7 +39,7 @@ const emit = defineEmits<{
   resetServerConfirmation: [];
 }>();
 
-const opcionesContrato: readonly OpcionContrato[] = [
+const opcionesContrato: OpcionContrato[] = [
   { etiqueta: "Sin definir", valor: null },
   { etiqueta: "Eventual", valor: "Eventual" },
   { etiqueta: "Permanente", valor: "Permanente" },

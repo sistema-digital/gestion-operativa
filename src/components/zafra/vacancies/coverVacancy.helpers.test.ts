@@ -54,14 +54,14 @@ function crearDirectorio(
 ): ZafraDirectorioExternoItem {
   return {
     ...crearFila(id, {
-      plazaId: null,
-      personalId: null,
       personaId: `${id}-persona`,
       ubicacionId: null,
       equipoId: null,
       equipoOPuesto: "",
       sinPlaza: true,
     }),
+    plazaId: null,
+    personalId: null,
     esDirectorioExterno: true,
     ...cambios,
   };

@@ -105,8 +105,8 @@ describe("CubrirVacanteModal", () => {
     await registrar.trigger("click");
 
     expect(wrapper.text()).toContain("Nuevo trabajador");
-    expect(wrapper.get("#registro-nombre").element.value).toBe(
-      "Nueva Ficticia",
-    );
+    expect(
+      wrapper.get<HTMLInputElement>("#registro-nombre").element.value,
+    ).toBe("Nueva Ficticia");
   });
 });

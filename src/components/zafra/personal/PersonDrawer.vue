@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
-  reserveEdit: [fila: ZafraFilaProyectada];
+  edit: [fila: ZafraFilaProyectada];
   viewDistribution: [fila: ZafraFilaProyectada];
 }>();
 
@@ -123,10 +123,8 @@ onMounted(() => {
         <button
           v-if="puedeEditar"
           type="button"
-          disabled
-          title="La edición de datos personales se habilita en Z09."
-          class="inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-400"
-          @click="emit('reserveEdit', fila)"
+          class="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-main/20 bg-main/5 px-3 py-2 text-xs font-semibold text-main hover:bg-main/10"
+          @click="emit('edit', fila)"
         >
           <Pencil class="h-3.5 w-3.5" aria-hidden="true" />
           Editar datos personales

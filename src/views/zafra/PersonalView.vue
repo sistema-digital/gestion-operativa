@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { Clock3, UsersRound } from "lucide-vue-next";
 
 import ConsultaFilters from "@/components/zafra/personal/ConsultaFilters.vue";
+import EditarPersonalModal from "@/components/zafra/personal/EditarPersonalModal.vue";
 import PersonDrawer from "@/components/zafra/personal/PersonDrawer.vue";
 import PersonalTable from "@/components/zafra/personal/PersonalTable.vue";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/components/zafra/personal/personal.helpers";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
 import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
+import type { CambiosDatosPersonales } from "@/components/zafra/personal/editPersonal.helpers";
 
 const props = defineProps<{
   selectedPersonId: string | null;
@@ -27,6 +29,7 @@ const emit = defineEmits<{
 const zafraStore = useZafraStore();
 const filtros = ref<ConsultaFiltros>({ ...filtrosConsultaIniciales });
 const personaSeleccionada = ref<ZafraFilaProyectada | null>(null);
+const personaEnEdicion = ref<ZafraFilaProyectada | null>(null);
 
 const ubicaciones = computed(() =>
   crearOpcionesUbicacion(zafraStore.ubicacionesActivas, zafraStore.filasMatriz),
@@ -58,6 +61,11 @@ const sinTurno = computed(
       (fila) => !fila.esVacante && fila.turno === null,
     ).length,
 );
+const puedeEditarPersonaSeleccionada = computed(
+  () =>
+    personaSeleccionada.value !== null &&
+    esPersonalActivoDeTemporada(personaSeleccionada.value),
+);
 
 watch(
   () => props.selectedPersonId,
@@ -84,6 +92,51 @@ function seleccionarPersona(fila: ZafraFilaProyectada): void {
 
 function cerrarFicha(): void {
   personaSeleccionada.value = null;
+  personaEnEdicion.value = null;
+}
+
+function esPersonalActivoDeTemporada(fila: ZafraFilaProyectada): boolean {
+  const personal = fila.personalId
+    ? zafraStore.personalPorId[fila.personalId]
+    : null;
+
+  return Boolean(
+    zafraStore.permisos.editar_personal &&
+    !fila.esVacante &&
+    fila.personaId &&
+    personal?.activo &&
+    personal.zafra_id === zafraStore.temporada?.id,
+  );
+}
+
+function abrirEdicion(fila: ZafraFilaProyectada): void {
+  if (!esPersonalActivoDeTemporada(fila) || !fila.personaId) {
+    return;
+  }
+
+  personaEnEdicion.value = fila;
+}
+
+function cerrarEdicion(): void {
+  if (!zafraStore.escribiendo) personaEnEdicion.value = null;
+}
+
+async function guardarEdicion(cambios: CambiosDatosPersonales): Promise<void> {
+  const personaId = personaEnEdicion.value?.personaId;
+  if (!personaId) return;
+
+  await zafraStore.ejecutarEscritura({
+    tipo: "actualizarPersonal",
+    entrada: { p_persona_id: personaId, p_datos: cambios },
+  });
+
+  if (
+    !zafraStore.errorOperacion &&
+    !zafraStore.escribiendo &&
+    !zafraStore.operacionPendiente
+  ) {
+    cerrarFicha();
+  }
 }
 
 function verEnDistribucion(fila: ZafraFilaProyectada): void {
@@ -176,10 +229,19 @@ function verEnDistribucion(fila: ZafraFilaProyectada): void {
     <PersonDrawer
       v-if="personaSeleccionada"
       :fila="personaSeleccionada"
-      :puede-editar="zafraStore.permisos.editar_personal"
+      :puede-editar="puedeEditarPersonaSeleccionada"
       :ubicaciones="zafraStore.ubicacionesActivas"
       @close="cerrarFicha"
+      @edit="abrirEdicion"
       @view-distribution="verEnDistribucion"
+    />
+    <EditarPersonalModal
+      v-if="personaEnEdicion"
+      :fila="personaEnEdicion"
+      :escribiendo="zafraStore.escribiendo"
+      :error="zafraStore.errorOperacion"
+      @close="cerrarEdicion"
+      @submit="guardarEdicion"
     />
   </div>
 </template>
