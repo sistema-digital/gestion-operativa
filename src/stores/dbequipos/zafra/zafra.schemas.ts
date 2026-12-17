@@ -197,7 +197,43 @@ const zafraResumenSchema = z
   })
   .strict();
 
-const zafraIncidenciaSchema = z.json();
+const zafraRutaIncidenciaSchema = z
+  .object({
+    plaza_id: zafraUuidSchema,
+    ubicacion_id: zafraUuidSchema.nullable(),
+    ubicacion: z.string().nullable(),
+    equipo_id: zafraUuidSchema.nullable(),
+    equipo: z.string().nullable(),
+    cargo: z.string().nullable(),
+    departamento: z.string().nullable(),
+    turno: zafraTurnoNullableSchema,
+  })
+  .strict();
+
+export const zafraIncidenciaSchema = z
+  .object({
+    id: zafraUuidSchema,
+    zafra_id: zafraUuidSchema,
+    plaza_id: zafraUuidSchema,
+    personal_titular_id: zafraUuidSchema.nullable(),
+    personal_cobertura_id: zafraUuidSchema.nullable(),
+    tipo: z.enum(["COBERTURA", "AUSENCIA"]),
+    fecha: zafraFechaSchema,
+    inicio: zafraMarcaTiempoSchema.nullable(),
+    fin: zafraMarcaTiempoSchema.nullable(),
+    observacion: z.string().nullable(),
+    destino: zafraRutaIncidenciaSchema,
+    origen: zafraRutaIncidenciaSchema.nullable(),
+    titular_nombre: z.string().nullable(),
+    cobertura_nombre: z.string().nullable(),
+    registrado_por: zafraUuidSchema,
+    created_at: zafraMarcaTiempoSchema,
+    updated_at: zafraMarcaTiempoSchema,
+    anulado_at: zafraMarcaTiempoSchema.nullable(),
+    anulado_por: zafraUuidSchema.nullable(),
+    motivo_anulacion: z.string().nullable(),
+  })
+  .strict();
 
 const zafraCambiosSchema = z
   .object({
@@ -207,6 +243,7 @@ const zafraCambiosSchema = z
     equipos: z.array(zafraEquipoSchema),
     plazas: z.array(zafraPlazaSchema),
     ubicaciones: z.array(zafraUbicacionSchema),
+    incidencias: z.array(zafraIncidenciaSchema).default([]),
   })
   .strict();
 
@@ -218,6 +255,7 @@ const zafraEliminadosSchema = z
     equipos: z.array(zafraUuidSchema),
     plazas: z.array(zafraUuidSchema),
     ubicaciones: z.array(zafraUuidSchema),
+    incidencias: z.array(zafraUuidSchema).default([]),
   })
   .strict();
 
@@ -311,10 +349,10 @@ const zafraEscrituraComunEntradaSchema = z
 const zafraDatosPersonaNuevaSchema = z
   .object({
     nombre: z.string().trim().min(1),
-    numero_empleado: z.string().optional(),
-    cedula: z.string().optional(),
+    numero_empleado: z.string().nullable().optional(),
+    cedula: z.string().nullable().optional(),
     telefonos: zafraTelefonosSchema.optional(),
-    tipo_contrato: zafraContratoSchema.optional(),
+    tipo_contrato: zafraContratoSchema.nullable().optional(),
   })
   .strict();
 

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef } from "vue";
-import { ArrowLeft, ArrowRight, MapPin, Search, X } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  ArrowRight,
+  MapPin,
+  Search,
+  UserRoundPlus,
+  X,
+} from "lucide-vue-next";
 
 import {
   etiquetaTurno,
@@ -16,11 +23,15 @@ import {
   esDirectorioExterno,
   type CandidatoCobertura,
 } from "./coverVacancy.helpers";
+import RegistrarTrabajadorForm from "./RegistrarTrabajadorForm.vue";
+import type { SolicitudRegistroNuevoTrabajador } from "./registerWorker.helpers";
 
 const props = defineProps<{
   candidatos: readonly CandidatoCobertura[];
   escribiendo: boolean;
   error: string | null;
+  puedeRegistrarPersonal: boolean;
+  requiereConfirmacionServidor: boolean;
   ubicaciones: readonly ZafraUbicacion[];
   vacante: ZafraFilaProyectada;
 }>();
@@ -28,10 +39,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   confirm: [candidato: CandidatoCobertura];
+  register: [solicitud: SolicitudRegistroNuevoTrabajador];
+  resetServerConfirmation: [];
 }>();
 
 const consulta = shallowRef("");
 const candidatoSeleccionado = shallowRef<CandidatoCobertura | null>(null);
+const etapa = shallowRef<"busqueda" | "existente" | "nuevo">("busqueda");
 const buscador = useTemplateRef<HTMLInputElement>("buscador");
 
 const gruposPrioridad = computed(() =>
@@ -44,7 +58,16 @@ const resultadoBusqueda = computed(() =>
     consulta.value,
   ),
 );
-const estaConfirmando = computed(() => candidatoSeleccionado.value !== null);
+const estaConfirmando = computed(() => etapa.value === "existente");
+const tituloModal = computed(() => {
+  if (etapa.value === "nuevo") return "Nuevo trabajador";
+  if (estaConfirmando.value) return "Asignar trabajador";
+
+  return "Cubrir vacante";
+});
+const nombresRegistrados = computed(() =>
+  props.candidatos.map((candidato) => candidato.nombre),
+);
 
 const contextoVacante = computed(
   () =>
@@ -57,11 +80,19 @@ onMounted(() => {
 
 function seleccionarCandidato(candidato: CandidatoCobertura): void {
   candidatoSeleccionado.value = candidato;
+  etapa.value = "existente";
 }
 
 function volverABuscar(): void {
   candidatoSeleccionado.value = null;
+  etapa.value = "busqueda";
   void nextTick(() => buscador.value?.focus());
+}
+
+function abrirRegistro(): void {
+  if (props.puedeRegistrarPersonal) {
+    etapa.value = "nuevo";
+  }
 }
 
 function cerrar(): void {
@@ -103,7 +134,7 @@ function describirOrigen(candidato: CandidatoCobertura): string {
           id="cubrir-vacante-title"
           class="flex-1 text-sm font-bold text-main"
         >
-          {{ estaConfirmando ? "Asignar trabajador" : "Cubrir vacante" }}
+          {{ tituloModal }}
         </h2>
         <button
           type="button"
@@ -135,7 +166,7 @@ function describirOrigen(candidato: CandidatoCobertura): string {
           </p>
         </section>
 
-        <template v-if="!estaConfirmando">
+        <template v-if="etapa === 'busqueda'">
           <div
             class="coversearch flex items-center gap-2 rounded-lg border border-gray-300 px-2.5 text-gray-500 focus-within:border-main focus-within:ring-2 focus-within:ring-main/10"
           >
@@ -154,6 +185,25 @@ function describirOrigen(candidato: CandidatoCobertura): string {
             Sugerencias según la plaza. Busca por nombre o identificación para
             consultar a todo el personal.
           </p>
+
+          <button
+            v-if="puedeRegistrarPersonal"
+            type="button"
+            class="covernew flex w-full cursor-pointer items-center gap-2 rounded-lg border border-[#c0d4c8] bg-[#eef4ef] px-3 py-2.5 text-left text-main hover:bg-[#e2eee5]"
+            :disabled="escribiendo"
+            @click="abrirRegistro"
+          >
+            <UserRoundPlus class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-xs font-bold"
+                >Registrar nuevo trabajador</span
+              >
+              <span class="block text-[11px] text-gray-500"
+                >Asignarlo directamente a esta vacante.</span
+              >
+            </span>
+            <ArrowRight class="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
 
           <div
             class="coverresults max-h-[300px] overflow-y-auto"
@@ -256,7 +306,7 @@ function describirOrigen(candidato: CandidatoCobertura): string {
           </div>
         </template>
 
-        <template v-else-if="candidatoSeleccionado">
+        <template v-else-if="etapa === 'existente' && candidatoSeleccionado">
           <section
             class="rounded-lg border border-gray-200 bg-white px-3 py-2.5"
           >
@@ -305,6 +355,18 @@ function describirOrigen(candidato: CandidatoCobertura): string {
             </button>
           </footer>
         </template>
+        <RegistrarTrabajadorForm
+          v-else-if="etapa === 'nuevo'"
+          :consulta-inicial="consulta"
+          :contrato-inicial="vacante.contrato"
+          :error="error"
+          :escribiendo="escribiendo"
+          :nombres-registrados="nombresRegistrados"
+          :requiere-confirmacion-servidor="requiereConfirmacionServidor"
+          @back="volverABuscar"
+          @reset-server-confirmation="emit('resetServerConfirmation')"
+          @submit="emit('register', $event)"
+        />
       </div>
     </section>
   </div>

@@ -56,6 +56,8 @@ describe("CubrirVacanteModal", () => {
         candidatos: [candidata],
         escribiendo: false,
         error: null,
+        puedeRegistrarPersonal: true,
+        requiereConfirmacionServidor: false,
         ubicaciones: [ubicacion],
         vacante,
       },
@@ -80,5 +82,31 @@ describe("CubrirVacanteModal", () => {
     await confirmar.trigger("click");
 
     expect(wrapper.emitted("confirm")).toEqual([[candidata]]);
+  });
+
+  it("abre el registro nuevo y conserva una búsqueda de nombre como precarga", async () => {
+    const wrapper = mount(CubrirVacanteModal, {
+      props: {
+        candidatos: [candidata],
+        escribiendo: false,
+        error: null,
+        puedeRegistrarPersonal: true,
+        requiereConfirmacionServidor: false,
+        ubicaciones: [ubicacion],
+        vacante,
+      },
+    });
+
+    await wrapper.get('input[type="search"]').setValue("Nueva Ficticia");
+    const registrar = wrapper
+      .findAll("button")
+      .find((boton) => boton.text().includes("Registrar nuevo trabajador"));
+    if (!registrar) throw new Error("No se encontró el acceso de registro.");
+    await registrar.trigger("click");
+
+    expect(wrapper.text()).toContain("Nuevo trabajador");
+    expect(wrapper.get("#registro-nombre").element.value).toBe(
+      "Nueva Ficticia",
+    );
   });
 });

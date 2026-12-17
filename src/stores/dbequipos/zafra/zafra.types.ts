@@ -8,6 +8,7 @@ import type {
   zafraEquipoSchema,
   zafraGuardarEquipoPlazasEntradaSchema,
   zafraHistorialRespuestaSchema,
+  zafraIncidenciaSchema,
   zafraMovimientoAuditoriaSchema,
   zafraMovimientoHistorialSchema,
   zafraMovimientoSchema,
@@ -30,6 +31,7 @@ export type ZafraCargo = z.infer<typeof zafraCargoSchema>;
 export type ZafraUbicacion = z.infer<typeof zafraUbicacionSchema>;
 export type ZafraEquipo = z.infer<typeof zafraEquipoSchema>;
 export type ZafraPlaza = z.infer<typeof zafraPlazaSchema>;
+export type ZafraIncidencia = z.infer<typeof zafraIncidenciaSchema>;
 export type ZafraMovimiento = z.infer<typeof zafraMovimientoSchema>;
 export type ZafraMovimientoAuditoria = z.infer<
   typeof zafraMovimientoAuditoriaSchema

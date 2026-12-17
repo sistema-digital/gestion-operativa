@@ -10,6 +10,10 @@ import {
   crearCandidatosCobertura,
   type CandidatoCobertura,
 } from "@/components/zafra/vacancies/coverVacancy.helpers";
+import {
+  esConfirmacionHomonimoRequerida,
+  type SolicitudRegistroNuevoTrabajador,
+} from "@/components/zafra/vacancies/registerWorker.helpers";
 import { useFeatureAccessStore } from "@/stores/db_mantenimiento/app_feature_access/featureAccess.store";
 import { useZafraStore } from "@/stores/dbequipos/zafra/zafra.store";
 import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
@@ -49,6 +53,7 @@ const destinoDistribucion = shallowRef<{
   ubicacionId: string | null;
 } | null>(null);
 const vacantePorCubrir = shallowRef<ZafraFilaProyectada | null>(null);
+const requiereConfirmacionHomonimoServidor = shallowRef(false);
 
 const hasAccess = computed(
   () =>
@@ -123,6 +128,7 @@ function abrirCobertura(vacante: ZafraFilaProyectada): void {
   }
 
   vacantePorCubrir.value = vacante;
+  requiereConfirmacionHomonimoServidor.value = false;
 }
 
 async function confirmarCobertura(
@@ -150,6 +156,43 @@ async function confirmarCobertura(
   }
 }
 
+async function registrarTrabajador(
+  solicitud: SolicitudRegistroNuevoTrabajador,
+): Promise<void> {
+  const vacante = vacantePorCubrir.value;
+  if (!vacante?.plazaId) return;
+
+  await zafraStore.ejecutarEscritura({
+    tipo: "asignarPersonal",
+    entrada: {
+      p_modo: "CUBRIR_VACANTE",
+      p_plaza_id: vacante.plazaId,
+      p_datos_persona: {
+        nombre: solicitud.datos.nombre,
+        numero_empleado: solicitud.datos.numeroEmpleado,
+        cedula: solicitud.datos.cedula,
+        telefonos: solicitud.datos.telefonos,
+        tipo_contrato: solicitud.datos.tipoContrato,
+      },
+      p_confirmar_homonimo: solicitud.confirmarHomonimo,
+    },
+  });
+
+  if (
+    !zafraStore.errorOperacion &&
+    !zafraStore.escribiendo &&
+    !zafraStore.operacionPendiente
+  ) {
+    vacantePorCubrir.value = null;
+    requiereConfirmacionHomonimoServidor.value = false;
+    return;
+  }
+
+  requiereConfirmacionHomonimoServidor.value = esConfirmacionHomonimoRequerida(
+    zafraStore.errorOperacion,
+  );
+}
+
 watch(
   hasAccess,
   (canAccess) => {
@@ -167,6 +210,7 @@ watch(
       personaSeleccionadaId.value = null;
       destinoDistribucion.value = null;
       vacantePorCubrir.value = null;
+      requiereConfirmacionHomonimoServidor.value = false;
     }
   },
 );
@@ -258,10 +302,17 @@ watch(
       :candidatos="candidatosCobertura"
       :error="zafraStore.errorOperacion"
       :escribiendo="zafraStore.escribiendo"
+      :puede-registrar-personal="zafraStore.permisos.registrar_personal"
+      :requiere-confirmacion-servidor="requiereConfirmacionHomonimoServidor"
       :ubicaciones="zafraStore.ubicacionesActivas"
       :vacante="vacantePorCubrir"
-      @close="vacantePorCubrir = null"
+      @close="
+        vacantePorCubrir = null;
+        requiereConfirmacionHomonimoServidor = false;
+      "
       @confirm="confirmarCobertura"
+      @register="registrarTrabajador"
+      @reset-server-confirmation="requiereConfirmacionHomonimoServidor = false"
     />
   </ZafraModuleShell>
 </template>

@@ -12,6 +12,7 @@ import type {
   ZafraAsignarPersonalEntrada,
   ZafraCargo,
   ZafraEquipo,
+  ZafraIncidencia,
   ZafraGuardarEquipoPlazasEntrada,
   ZafraMovimientoHistorial,
   ZafraMoverEquipoEntrada,
@@ -83,6 +84,7 @@ export interface ZafraOperacionPendienteVisible {
 export interface ZafraRegistrosEscritura {
   cargos: Record<string, ZafraCargo>;
   equipos: Record<string, ZafraEquipo>;
+  incidencias: Record<string, ZafraIncidencia>;
   personas: Record<string, ZafraPersona>;
   personal: Record<string, ZafraPersonal>;
   plazas: Record<string, ZafraPlaza>;
@@ -329,6 +331,11 @@ export function aplicarDeltaZafra(
         registros.equipos,
         delta.cambios.equipos,
         delta.eliminados.equipos,
+      ),
+      incidencias: aplicarFilas(
+        registros.incidencias,
+        delta.cambios.incidencias,
+        delta.eliminados.incidencias,
       ),
       plazas: aplicarFilas(
         registros.plazas,

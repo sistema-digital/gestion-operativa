@@ -36,7 +36,10 @@ const ids = {
   ubicacionDestino: "99999999-9999-4999-8999-999999999999",
   movimiento: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   actor: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  incidencia: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
 };
+
+const marcaTiempo = "2026-12-15T00:00:00.000Z";
 
 const respuestaEscritura = {
   ok: true,
@@ -299,7 +302,39 @@ describe("zafraService", () => {
       plazas: [],
       turnos: [],
       movimientos: [],
-      incidencias: [{ id: "incidencia-de-prueba", detalle: null }],
+      incidencias: [
+        {
+          id: ids.incidencia,
+          zafra_id: ids.zafra,
+          plaza_id: ids.plaza,
+          personal_titular_id: null,
+          personal_cobertura_id: ids.personal,
+          tipo: "COBERTURA",
+          fecha: "2026-12-17",
+          inicio: null,
+          fin: null,
+          observacion: null,
+          destino: {
+            plaza_id: ids.plaza,
+            ubicacion_id: ids.ubicacionDestino,
+            ubicacion: "Frente ficticio",
+            equipo_id: ids.equipo,
+            equipo: "EQ-01",
+            cargo: "Operador",
+            departamento: "Operaciones",
+            turno: 1,
+          },
+          origen: null,
+          titular_nombre: null,
+          cobertura_nombre: "Personal ficticio",
+          registrado_por: ids.actor,
+          created_at: marcaTiempo,
+          updated_at: marcaTiempo,
+          anulado_at: null,
+          anulado_por: null,
+          motivo_anulacion: null,
+        },
+      ],
       resumen: {
         personal: 0,
         plazas: 0,

@@ -20,6 +20,7 @@ import type {
   ZafraCargo,
   ZafraContextoCompleto,
   ZafraEquipo,
+  ZafraIncidencia,
   ZafraFiltroFilas,
   ZafraMovimientoHistorial,
   ZafraPersona,
@@ -105,7 +106,7 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
   const permisos = shallowRef<ZafraPermisos>(crearPermisosVacios());
   const departamentosContexto = shallowRef<string[]>([]);
   const turnos = shallowRef<ZafraTurnoContexto[]>([]);
-  const incidencias = shallowRef<ZafraContextoCompleto["incidencias"]>([]);
+  const incidenciasPorId = shallowRef<Record<string, ZafraIncidencia>>({});
   const personasPorId = shallowRef<Record<string, ZafraPersona>>({});
   const personalPorId = shallowRef<Record<string, ZafraPersonal>>({});
   const cargosPorId = shallowRef<Record<string, ZafraCargo>>({});
@@ -140,6 +141,9 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
         tipo: operacion.tipo,
       };
     },
+  );
+  const incidencias = computed<ZafraIncidencia[]>(() =>
+    Object.values(incidenciasPorId.value),
   );
 
   const proyeccion = computed(() => {
@@ -217,7 +221,7 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     permisos.value = contexto.permisos;
     departamentosContexto.value = [...contexto.departamentos];
     turnos.value = [...contexto.turnos];
-    incidencias.value = [...contexto.incidencias];
+    incidenciasPorId.value = indexarZafraPorId(contexto.incidencias);
     personasPorId.value = indexarZafraPorId(contexto.personas);
     personalPorId.value = indexarZafraPorId(contexto.personal);
     cargosPorId.value = indexarZafraPorId(contexto.cargos);
@@ -238,7 +242,7 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     permisos.value = crearPermisosVacios();
     departamentosContexto.value = [];
     turnos.value = [];
-    incidencias.value = [];
+    incidenciasPorId.value = {};
     personasPorId.value = {};
     personalPorId.value = {};
     cargosPorId.value = {};
@@ -340,6 +344,7 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
       {
         cargos: cargosPorId.value,
         equipos: equiposPorId.value,
+        incidencias: incidenciasPorId.value,
         personas: personasPorId.value,
         personal: personalPorId.value,
         plazas: plazasPorId.value,
@@ -359,6 +364,7 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
 
     cargosPorId.value = resultado.registros.cargos;
     equiposPorId.value = resultado.registros.equipos;
+    incidenciasPorId.value = resultado.registros.incidencias;
     personasPorId.value = resultado.registros.personas;
     personalPorId.value = resultado.registros.personal;
     plazasPorId.value = resultado.registros.plazas;
@@ -508,6 +514,7 @@ export const useZafraStore = defineStore("dbequipos_zafra", () => {
     departamentosContexto,
     turnos,
     incidencias,
+    incidenciasPorId,
     personasPorId,
     personalPorId,
     cargosPorId,

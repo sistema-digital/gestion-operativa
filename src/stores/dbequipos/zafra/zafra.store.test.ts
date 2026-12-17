@@ -5,6 +5,7 @@ import type {
   ZafraAsignarPersonalEntrada,
   ZafraActualizarPersonalEntrada,
   ZafraContextoCompleto,
+  ZafraIncidencia,
   ZafraRespuestaEscritura,
   ZafraRevertirMovimientoEntrada,
 } from "./zafra.types";
@@ -56,11 +57,14 @@ const ids = {
   movimiento: "56565656-5656-4565-8565-565656565656",
   reversion: "57575757-5757-4575-8575-575757575757",
   personaDirectorio: "55555555-5555-4555-8555-555555555555",
+  personaNueva: "58585858-5858-4585-8585-585858585858",
   personaOcupada: "66666666-6666-4666-8666-666666666666",
   personaSinPlaza: "77777777-7777-4777-8777-777777777777",
   personalInvalido: "88888888-8888-4888-8888-888888888888",
   personalOcupado: "99999999-9999-4999-8999-999999999999",
   personalSinPlaza: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  personalNuevo: "abababab-abab-4bab-8bab-abababababab",
+  incidencia: "acacacac-acac-4cac-8cac-acacacacacac",
   plazaInactiva: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   plazaInvalida: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
   plazaOcupada: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
@@ -337,6 +341,7 @@ function crearRespuestaEscritura(
       equipos: [],
       plazas: [],
       ubicaciones: [],
+      incidencias: [],
     },
     eliminados: {
       personas: [],
@@ -345,6 +350,7 @@ function crearRespuestaEscritura(
       equipos: [],
       plazas: [],
       ubicaciones: [],
+      incidencias: [],
     },
     movimiento: {
       id: ids.movimiento,
@@ -359,6 +365,40 @@ function crearRespuestaEscritura(
       reversion_de_id: null,
       detalle: {},
     },
+  };
+}
+
+function crearIncidenciaPrueba(): ZafraIncidencia {
+  return {
+    id: ids.incidencia,
+    zafra_id: ids.temporada,
+    plaza_id: ids.plazaVacante,
+    personal_titular_id: null,
+    personal_cobertura_id: ids.personalSinPlaza,
+    tipo: "COBERTURA",
+    fecha: "2026-12-17",
+    inicio: null,
+    fin: null,
+    observacion: null,
+    destino: {
+      plaza_id: ids.plazaVacante,
+      ubicacion_id: ids.ubicacion,
+      ubicacion: "Frente 1",
+      equipo_id: ids.equipoActivo,
+      equipo: "EQ-01",
+      cargo: "Operador",
+      departamento: "Operaciones",
+      turno: 2,
+    },
+    origen: null,
+    titular_nombre: null,
+    cobertura_nombre: "Beto Ficticio",
+    registrado_por: ids.personaOcupada,
+    created_at: marcaTiempo,
+    updated_at: marcaTiempo,
+    anulado_at: null,
+    anulado_por: null,
+    motivo_anulacion: null,
   };
 }
 
@@ -529,6 +569,61 @@ describe("useZafraStore", () => {
       store.buscarFilas("beto actualizado").map((fila) => fila.id),
     ).toEqual([ids.personalSinPlaza]);
     expect(store.operacionPendiente).toBeNull();
+  });
+
+  it("acepta incidencias en el delta y conserva la colección normalizada", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    const incidencia = crearIncidenciaPrueba();
+    contexto.incidencias = [incidencia];
+    obtenerContextoMock.mockResolvedValue(contexto);
+    actualizarPersonalMock
+      .mockImplementationOnce(
+        async (entrada: ZafraActualizarPersonalEntrada) => ({
+          ...crearRespuestaEscritura(entrada.p_operacion_id, 9),
+          cambios: {
+            personas: [],
+            personal: [],
+            cargos: [],
+            equipos: [],
+            plazas: [],
+            ubicaciones: [],
+            incidencias: [
+              { ...incidencia, observacion: "Cobertura confirmada" },
+            ],
+          },
+        }),
+      )
+      .mockImplementationOnce(async (entrada: ZafraActualizarPersonalEntrada) =>
+        crearRespuestaEscritura(entrada.p_operacion_id, 10),
+      );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: {
+        p_persona_id: ids.personaSinPlaza,
+        p_datos: { nombre: "Beto Ficticio" },
+      },
+    });
+
+    expect(store.requiereSincronizacion).toBe(false);
+    expect(store.incidenciasPorId[ids.incidencia]?.observacion).toBe(
+      "Cobertura confirmada",
+    );
+    expect(store.incidencias).toHaveLength(1);
+    expect(store.revision).toBe(9);
+
+    await store.ejecutarEscritura({
+      tipo: "actualizarPersonal",
+      entrada: {
+        p_persona_id: ids.personaSinPlaza,
+        p_datos: { nombre: "Beto Ficticio" },
+      },
+    });
+
+    expect(store.incidencias).toHaveLength(1);
+    expect(store.revision).toBe(10);
   });
 
   it("retiene el UUID y el payload tras un timeout, y bloquea el doble envío", async () => {
@@ -772,6 +867,99 @@ describe("useZafraStore", () => {
     expect(asignarPersonalMock).not.toHaveBeenCalled();
     expect(store.plazasPorId[ids.plazaVacante]).toEqual(destinoAntes);
     expect(store.revision).toBe(8);
+  });
+
+  it("registra y asigna una persona nueva con un delta en una sola RPC", async () => {
+    const contexto = habilitarPermisos(crearContextoCompleto());
+    const plazaDestino = contexto.plazas.find(
+      (plaza) => plaza.id === ids.plazaVacante,
+    );
+    if (!plazaDestino) {
+      throw new Error("El contexto ficticio no contiene la plaza vacante.");
+    }
+    const personaNueva = {
+      id: ids.personaNueva,
+      nombre: "Nueva Ficticia",
+      numero_empleado: "0012",
+      cedula: null,
+      telefonos: ["06000123"],
+      activo: true,
+      created_at: marcaTiempo,
+      updated_at: marcaTiempo,
+    };
+    const personalNuevo = {
+      id: ids.personalNuevo,
+      zafra_id: ids.temporada,
+      persona_id: ids.personaNueva,
+      tipo_contrato: "Eventual" as const,
+      cargo_original_id: ids.cargo,
+      departamento_original: "Operaciones",
+      ubicacion_sin_plaza_id: null,
+      turno_sin_plaza: null,
+      cargo_sin_plaza_id: null,
+      departamento_sin_plaza: null,
+      supervisor_sin_plaza: null,
+      activo: true,
+      created_at: marcaTiempo,
+    };
+    obtenerContextoMock.mockResolvedValue(contexto);
+    asignarPersonalMock.mockImplementation(
+      async (entrada: ZafraAsignarPersonalEntrada) => ({
+        ...crearRespuestaEscritura(entrada.p_operacion_id, 9),
+        cambios: {
+          personas: [personaNueva],
+          personal: [personalNuevo],
+          cargos: [],
+          equipos: [],
+          plazas: [{ ...plazaDestino, personal_id: ids.personalNuevo }],
+          ubicaciones: [],
+        },
+      }),
+    );
+    const store = useZafraStore();
+
+    await store.cargarContextoInicial();
+    await store.ejecutarEscritura({
+      tipo: "asignarPersonal",
+      entrada: {
+        p_modo: "CUBRIR_VACANTE",
+        p_plaza_id: ids.plazaVacante,
+        p_datos_persona: {
+          nombre: "Nueva Ficticia",
+          numero_empleado: "0012",
+          cedula: null,
+          telefonos: ["06000123"],
+          tipo_contrato: "Eventual",
+        },
+        p_confirmar_homonimo: true,
+      },
+    });
+
+    expect(asignarPersonalMock).toHaveBeenCalledTimes(1);
+    expect(asignarPersonalMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        p_modo: "CUBRIR_VACANTE",
+        p_plaza_id: ids.plazaVacante,
+        p_datos_persona: {
+          nombre: "Nueva Ficticia",
+          numero_empleado: "0012",
+          cedula: null,
+          telefonos: ["06000123"],
+          tipo_contrato: "Eventual",
+        },
+        p_confirmar_homonimo: true,
+      }),
+    );
+    const filaRegistrada = store.filasMatriz.find(
+      (fila) => fila.plazaId === ids.plazaVacante,
+    );
+    expect(filaRegistrada).toMatchObject({
+      nombre: "Nueva Ficticia",
+      telefonos: ["06000123"],
+      contrato: "Eventual",
+    });
+    expect(store.vacantes).toHaveLength(0);
+    expect(store.revision).toBe(9);
   });
 
   it("no invoca la RPC sin permiso o fuera de temporada PRUEBA", async () => {
