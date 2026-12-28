@@ -14,11 +14,18 @@ const props = defineProps<{
   organizacion: DistribucionOrganizacion;
   puedeCubrir: boolean;
   puedeGestionarEquipo: boolean;
+  puedeMover: boolean;
+  filaArrastrada: ZafraFilaProyectada | null;
   filaDestacadaId: string | null;
+  filaOrigenTraslado: ZafraFilaProyectada | null;
 }>();
 
 const emit = defineEmits<{
   coverVacancy: [fila: ZafraFilaProyectada];
+  dragEndMove: [];
+  dragStartMove: [fila: ZafraFilaProyectada];
+  moveSource: [fila: ZafraFilaProyectada];
+  moveTarget: [fila: ZafraFilaProyectada];
   reserveAddEquipment: [ubicacionId: string];
 }>();
 
@@ -67,12 +74,19 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
       </header>
       <DistribucionMatrixTable
         :bloques="matriz.bloques"
+        :fila-arrastrada="filaArrastrada"
         :mostrar-ubicaciones="true"
         :puede-cubrir="puedeCubrir"
         :puede-gestionar-equipo="puedeGestionarEquipo"
+        :puede-mover="puedeMover"
         :fila-destacada-id="filaDestacadaId"
+        :fila-origen-traslado="filaOrigenTraslado"
         :turnos="matriz.turnos"
         @cover-vacancy="emit('coverVacancy', $event)"
+        @drag-end-move="emit('dragEndMove')"
+        @drag-start-move="emit('dragStartMove', $event)"
+        @move-source="emit('moveSource', $event)"
+        @move-target="emit('moveTarget', $event)"
         @reserve-add-equipment="reservarAgregarEquipo"
       />
     </section>
@@ -106,12 +120,19 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
       </header>
       <DistribucionMatrixTable
         :bloques="[bloque]"
+        :fila-arrastrada="filaArrastrada"
         :mostrar-ubicaciones="false"
         :puede-cubrir="puedeCubrir"
         :puede-gestionar-equipo="puedeGestionarEquipo"
+        :puede-mover="puedeMover"
         :fila-destacada-id="filaDestacadaId"
+        :fila-origen-traslado="filaOrigenTraslado"
         :turnos="matriz.turnos"
         @cover-vacancy="emit('coverVacancy', $event)"
+        @drag-end-move="emit('dragEndMove')"
+        @drag-start-move="emit('dragStartMove', $event)"
+        @move-source="emit('moveSource', $event)"
+        @move-target="emit('moveTarget', $event)"
       />
     </section>
 

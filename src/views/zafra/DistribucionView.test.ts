@@ -100,8 +100,10 @@ const equiposIncorporadosSinPlaza: ZafraEquipoCatalogo[] = [
   },
 ];
 
+const ejecutarEscrituraMock = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
   filasMatriz: [] as ZafraFilaProyectada[],
+  permisos: null as ZafraPermisos | null,
 }));
 
 vi.mock("@/stores/dbequipos/zafra/zafra.store", () => ({
@@ -111,10 +113,17 @@ vi.mock("@/stores/dbequipos/zafra/zafra.store", () => ({
     ubicacionesActivas: ubicaciones,
     departamentos: ["Operaciones", "Taller"],
     equiposIncorporadosSinPlaza,
-    permisos,
+    get permisos() {
+      return state.permisos ?? permisos;
+    },
     get filasMatriz() {
       return state.filasMatriz;
     },
+    ejecutarEscritura: ejecutarEscrituraMock,
+    escribiendo: false,
+    errorOperacion: null,
+    operacionPendiente: null,
+    requiereSincronizacion: false,
   }),
 }));
 
@@ -130,6 +139,8 @@ function clickByText(wrapper: ReturnType<typeof mount>, text: string): void {
 
 describe("DistribucionView", () => {
   beforeEach(() => {
+    ejecutarEscrituraMock.mockReset();
+    state.permisos = { ...permisos };
     state.filasMatriz = [
       crearFila("ana", { nombre: "Ana Ficticia" }),
       crearFila("beto", {
@@ -188,6 +199,67 @@ describe("DistribucionView", () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find("#zafra-fila-ana").classes()).toContain("bg-main/10");
+    expect(wrapper.text()).toContain("Ana Ficticia");
+  });
+
+  it("envía un traslado a una vacante mediante una sola escritura", async () => {
+    state.permisos = { ...permisos, mover_personal: true };
+    ejecutarEscrituraMock.mockResolvedValue(undefined);
+    const wrapper = mount(DistribucionView, { props: { destino: null } });
+
+    const mover = wrapper.get("button[title='Trasladar personal']");
+    await mover.trigger("click");
+    await wrapper.get("#zafra-fila-vacante").trigger("click");
+
+    expect(ejecutarEscrituraMock).toHaveBeenCalledTimes(1);
+    expect(ejecutarEscrituraMock).toHaveBeenCalledWith({
+      tipo: "asignarPersonal",
+      entrada: {
+        p_modo: "TRASLADAR",
+        p_persona_id: "ana-persona",
+        p_plaza_origen_id: "ana",
+        p_plaza_id: "vacante",
+      },
+    });
+  });
+
+  it("conserva el origen al combinar frentes y permite cancelar un intercambio", async () => {
+    state.permisos = { ...permisos, mover_personal: true };
+    const wrapper = mount(DistribucionView, { props: { destino: null } });
+
+    await wrapper.get("button[title='Trasladar personal']").trigger("click");
+    clickByText(wrapper, "Varias ubicaciones");
+    clickByText(wrapper, "Frente 2");
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain("Ana Ficticia");
+    expect(wrapper.text()).toContain("Beto Ficticio");
+    await wrapper.get("#zafra-fila-beto").trigger("click");
+    expect(wrapper.text()).toContain("Intercambiar asignaciones");
+
+    const cancelar = wrapper
+      .findAll("button")
+      .find((boton) => boton.text().trim() === "Cancelar");
+    if (!cancelar) throw new Error("No se encontró cancelar intercambio.");
+    await cancelar.trigger("click");
+
+    expect(ejecutarEscrituraMock).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("Ana Ficticia");
+  });
+
+  it("revela destinos al limpiar filtros restrictivos sin perder el origen", async () => {
+    state.permisos = { ...permisos, mover_personal: true };
+    const wrapper = mount(DistribucionView, { props: { destino: null } });
+
+    clickByText(wrapper, "Personal");
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find("#zafra-fila-vacante").exists()).toBe(false);
+
+    await wrapper.get("button[title='Trasladar personal']").trigger("click");
+    await wrapper.get("button.floatlink").trigger("click");
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find("#zafra-fila-vacante").exists()).toBe(true);
     expect(wrapper.text()).toContain("Ana Ficticia");
   });
 });

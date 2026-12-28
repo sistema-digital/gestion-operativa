@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, CirclePlus, Phone } from "lucide-vue-next";
+import { ArrowRight, CirclePlus, Move, Phone } from "lucide-vue-next";
 
 import type { ZafraFilaProyectada } from "@/stores/dbequipos/zafra/zafra.types";
 import type {
@@ -7,17 +7,24 @@ import type {
   DistribucionMatriz,
 } from "./distribution.helpers";
 
-defineProps<{
+const props = defineProps<{
   bloques: readonly DistribucionBloqueMatriz[];
+  filaArrastrada: ZafraFilaProyectada | null;
   mostrarUbicaciones: boolean;
   puedeCubrir: boolean;
   puedeGestionarEquipo: boolean;
+  puedeMover: boolean;
   turnos: DistribucionMatriz["turnos"];
   filaDestacadaId: string | null;
+  filaOrigenTraslado: ZafraFilaProyectada | null;
 }>();
 
 const emit = defineEmits<{
   coverVacancy: [fila: ZafraFilaProyectada];
+  dragEndMove: [];
+  dragStartMove: [fila: ZafraFilaProyectada];
+  moveSource: [fila: ZafraFilaProyectada];
+  moveTarget: [fila: ZafraFilaProyectada];
   reserveAddEquipment: [ubicacionId: string];
 }>();
 
@@ -58,6 +65,82 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
   if (ubicacionId !== null) {
     emit("reserveAddEquipment", ubicacionId);
   }
+}
+
+function esOrigenTraslado(fila: ZafraFilaProyectada): boolean {
+  return fila.id === props.filaOrigenTraslado?.id;
+}
+
+function esDestinoTraslado(fila: ZafraFilaProyectada): boolean {
+  return Boolean(
+    props.filaOrigenTraslado &&
+    !esOrigenTraslado(fila) &&
+    (!fila.sinPlaza || props.filaOrigenTraslado.plazaId),
+  );
+}
+
+function puedeRecibirArrastre(fila: ZafraFilaProyectada): boolean {
+  const origen = props.filaArrastrada;
+  return Boolean(
+    origen && origen.id !== fila.id && origen.ubicacionId === fila.ubicacionId,
+  );
+}
+
+function iniciarArrastre(evento: DragEvent, fila: ZafraFilaProyectada): void {
+  if (!props.puedeMover || fila.esVacante) {
+    evento.preventDefault();
+    return;
+  }
+
+  evento.dataTransfer?.setData("text/plain", fila.id);
+  if (evento.dataTransfer) evento.dataTransfer.effectAllowed = "move";
+  emit("dragStartMove", fila);
+}
+
+function permitirArrastre(evento: DragEvent, fila: ZafraFilaProyectada): void {
+  if (puedeRecibirArrastre(fila)) {
+    evento.preventDefault();
+    if (evento.dataTransfer) evento.dataTransfer.dropEffect = "move";
+  }
+}
+
+function soltarArrastre(evento: DragEvent, fila: ZafraFilaProyectada): void {
+  if (puedeRecibirArrastre(fila)) {
+    evento.preventDefault();
+    emit("moveTarget", fila);
+  }
+  emit("dragEndMove");
+}
+
+function seleccionarDestino(fila: ZafraFilaProyectada): void {
+  if (props.filaOrigenTraslado && !esOrigenTraslado(fila)) {
+    emit("moveTarget", fila);
+  }
+}
+
+function clasesFila(fila: ZafraFilaProyectada): string[] {
+  const estado = esOrigenTraslado(fila)
+    ? "chosen cursor-pointer border-main bg-main/10 text-main ring-2 ring-main/20"
+    : esDestinoTraslado(fila)
+      ? "target cursor-pointer border-main/30 bg-main/[0.035] text-gray-800 hover:bg-main/10"
+      : fila.id === props.filaDestacadaId
+        ? "border-main bg-main/10 text-main ring-2 ring-main/20"
+        : fila.esVacante
+          ? "border-amber-200 bg-amber-50 text-amber-900"
+          : "border-gray-100 bg-white text-gray-800";
+  const arrastreBloqueado = Boolean(
+    props.filaArrastrada &&
+    props.filaArrastrada.id !== fila.id &&
+    !puedeRecibirArrastre(fila),
+  );
+
+  return [
+    estado,
+    ...(arrastreBloqueado ? ["dragblocked opacity-60"] : []),
+    ...(props.filaArrastrada && puedeRecibirArrastre(fila)
+      ? ["dragtarget"]
+      : []),
+  ];
 }
 </script>
 
@@ -170,14 +253,23 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
                       v-for="fila in filasDelTurno(cargo.filasPorTurno, turno)"
                       :key="fila.id"
                       :id="`zafra-fila-${fila.id}`"
-                      class="flex min-w-32 items-start gap-1.5 rounded border px-1.5 py-1"
-                      :class="
-                        fila.id === filaDestacadaId
-                          ? 'border-main bg-main/10 text-main ring-2 ring-main/20'
-                          : fila.esVacante
-                            ? 'border-amber-200 bg-amber-50 text-amber-900'
-                            : 'border-gray-100 bg-white text-gray-800'
+                      class="mwrap flex min-w-32 items-start gap-1.5 rounded border px-1.5 py-1"
+                      :class="clasesFila(fila)"
+                      :draggable="puedeMover && !fila.esVacante"
+                      :aria-label="
+                        fila.esVacante
+                          ? 'Vacante de destino'
+                          : `Seleccionar ${fila.nombre} como destino de traslado`
                       "
+                      :role="filaOrigenTraslado ? 'button' : undefined"
+                      :tabindex="filaOrigenTraslado ? 0 : undefined"
+                      @click="seleccionarDestino(fila)"
+                      @dragend="emit('dragEndMove')"
+                      @dragover="permitirArrastre($event, fila)"
+                      @dragstart="iniciarArrastre($event, fila)"
+                      @drop="soltarArrastre($event, fila)"
+                      @keydown.enter.prevent="seleccionarDestino(fila)"
+                      @keydown.space.prevent="seleccionarDestino(fila)"
                     >
                       <span
                         v-if="fila.esVacante"
@@ -217,6 +309,17 @@ function reservarAgregarEquipo(ubicacionId: string | null): void {
                       >
                         <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
                         <span class="sr-only">Cubrir vacante</span>
+                      </button>
+                      <button
+                        v-if="!fila.esVacante && puedeMover"
+                        type="button"
+                        class="mact ml-auto inline-flex cursor-pointer rounded p-1 text-main hover:bg-main/10"
+                        :aria-label="`Trasladar a ${fila.nombre}`"
+                        :aria-pressed="esOrigenTraslado(fila)"
+                        title="Trasladar personal"
+                        @click.stop="emit('moveSource', fila)"
+                      >
+                        <Move class="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
